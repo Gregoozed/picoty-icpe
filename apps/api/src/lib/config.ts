@@ -3,7 +3,7 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3001),
-  DATABASE_URL: z.string().default('postgresql://picoty_user:picoty_dev_password@localhost:5432/picoty_icpe'),
+  DATABASE_URL: z.string().default('mysql://picoty_user:picoty_dev_password@localhost:3306/picoty_icpe'),
   JWT_SECRET: z.string().default('dev-secret-change-in-production'),
   JWT_EXPIRES_IN: z.string().default('24h'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),

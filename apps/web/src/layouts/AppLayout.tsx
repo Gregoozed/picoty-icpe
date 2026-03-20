@@ -24,29 +24,43 @@ function NavItem({ to, label, icon, active }: NavItemProps) {
 
 interface AppLayoutProps {
   userName: string;
+  userRole: string;
   onLogout: () => void;
 }
 
-export function AppLayout({ userName, onLogout }: AppLayoutProps) {
+export function AppLayout({ userName, userRole, onLogout }: AppLayoutProps) {
   const location = useLocation();
+  const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
 
   return (
     <div className="min-h-svh flex flex-col">
       {/* Top bar */}
       <header className="bg-white border-b border-picoty-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-picoty-red rounded-lg flex items-center justify-center">
-            <span className="text-white font-bold text-sm">P</span>
-          </div>
-          <span className="font-semibold text-picoty-gray-900 hidden sm:block">ICPE Picoty</span>
+          <Link to="/" className="flex items-center gap-3">
+            <div className="w-8 h-8 bg-picoty-red rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-sm">P</span>
+            </div>
+            <span className="font-semibold text-picoty-gray-900 hidden sm:block">ICPE Picoty</span>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden sm:flex items-center gap-1 ml-6">
+            <DesktopLink to="/" active={location.pathname === '/'}>Accueil</DesktopLink>
+            <DesktopLink to="/tests" active={location.pathname.startsWith('/tests')}>Tests</DesktopLink>
+            <DesktopLink to="/sites" active={location.pathname.startsWith('/sites')}>Sites</DesktopLink>
+            {isAdmin && (
+              <DesktopLink to="/conformity" active={location.pathname.startsWith('/conformity')}>Conformité</DesktopLink>
+            )}
+          </nav>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-sm text-picoty-gray-700">{userName}</span>
+          <span className="text-sm text-picoty-gray-700 hidden sm:block">{userName}</span>
           <button
             onClick={onLogout}
             className="text-sm text-picoty-gray-700 hover:text-picoty-red transition-colors"
           >
-            Deconnexion
+            Déconnexion
           </button>
         </div>
       </header>
@@ -89,7 +103,34 @@ export function AppLayout({ userName, onLogout }: AppLayoutProps) {
             </svg>
           }
         />
+        {isAdmin && (
+          <NavItem
+            to="/conformity"
+            label="Conformité"
+            active={location.pathname.startsWith('/conformity')}
+            icon={
+              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            }
+          />
+        )}
       </nav>
     </div>
+  );
+}
+
+function DesktopLink({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
+  return (
+    <Link
+      to={to}
+      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
+        active
+          ? 'bg-picoty-red/10 text-picoty-red'
+          : 'text-picoty-gray-700 hover:bg-picoty-gray-50 hover:text-picoty-gray-900'
+      }`}
+    >
+      {children}
+    </Link>
   );
 }

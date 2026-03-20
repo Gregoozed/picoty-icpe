@@ -12,6 +12,8 @@ import { authRouter } from './routes/auth.js';
 import { sitesRouter } from './routes/sites.js';
 import { testsRouter } from './routes/tests.js';
 import { healthRouter } from './routes/health.js';
+import { conformityRouter } from './routes/conformity.js';
+import { startScheduler } from './jobs/scheduler.js';
 
 const app = express();
 
@@ -39,12 +41,14 @@ app.use('/api/v1/health', healthRouter);
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/sites', sitesRouter);
 app.use('/api/v1/tests', testsRouter);
+app.use('/api/v1/conformity', conformityRouter);
 
 // Error handling
 app.use(errorHandler);
 
 async function start() {
   await connectDatabase();
+  startScheduler();
   app.listen(config.port, () => {
     logger.info(`API server running on port ${config.port}`);
   });

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Site, Equipment, TestAssignment, TestDefinition, UserSite } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { dhycaSyncService } from '../services/dhyca-sync.js';
 
 export const sitesRouter = Router();
 
@@ -63,7 +64,8 @@ sitesRouter.get('/:id', async (req, res, next) => {
 // Admin: trigger DHYCA sync
 sitesRouter.post('/sync', authorize('icpe_admin', 'super_admin'), async (_req, res, next) => {
   try {
-    res.json({ message: 'Synchronisation DHYCA déclenchée', status: 'pending' });
+    const result = await dhycaSyncService.syncAll();
+    res.json({ message: 'Synchronisation DHYCA terminée', ...result });
   } catch (error) {
     next(error);
   }

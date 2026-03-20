@@ -17,10 +17,16 @@ interface TestAssignment {
   site: { id: string; name: string };
 }
 
+function toLocalDate(d: Date): string {
+  return d.toISOString().split('T')[0]!;
+}
+
 export function MyTestsPage() {
   const [tests, setTests] = useState<TestAssignment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [completing, setCompleting] = useState<string | null>(null);
+  const [formState, setFormState] = useState<Record<string, { date: string; comment: string }>>({});
 
   const fetchTests = () => {
     setLoading(true);
@@ -32,20 +38,38 @@ export function MyTestsPage() {
 
   useEffect(() => { fetchTests(); }, []);
 
+  const getForm = (testId: string) =>
+    formState[testId] ?? { date: toLocalDate(new Date()), comment: '' };
+
+  const updateForm = (testId: string, field: 'date' | 'comment', value: string) => {
+    setFormState((prev) => ({
+      ...prev,
+      [testId]: { ...getForm(testId), [field]: value },
+    }));
+  };
+
   const handleComplete = async (testId: string, isConform: boolean) => {
+    const form = getForm(testId);
     setCompleting(testId);
     try {
       await api.post(`/tests/${testId}/complete`, {
-        controlDate: new Date().toISOString(),
+        controlDate: new Date(form.date).toISOString(),
         isConform,
-        comment: null,
+        comment: form.comment || undefined,
       });
+      setExpandedId(null);
       fetchTests();
     } catch {
-      // Error handled by interceptor
+      // handled by interceptor
     } finally {
       setCompleting(null);
     }
+  };
+
+  const frequencyLabel: Record<string, string> = {
+    weekly: 'Hebdomadaire',
+    monthly: 'Mensuel',
+    annual: 'Annuel',
   };
 
   if (loading) {
@@ -68,47 +92,96 @@ export function MyTestsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {tests.map((test) => (
-            <Card key={test.id} className="space-y-3">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-picoty-gray-900">{test.testDefinition.name}</p>
-                  <p className="text-sm text-picoty-gray-700">{test.site.name}</p>
-                </div>
-                <StatusBadge status={test.status as 'pending' | 'overdue'} />
-              </div>
+          {tests.map((test) => {
+            const isExpanded = expandedId === test.id;
+            const form = getForm(test.id);
 
-              {test.testDefinition.procedure && (
-                <div className="bg-picoty-gray-50 rounded-lg p-3 text-sm text-picoty-gray-700 whitespace-pre-line">
-                  {test.testDefinition.procedure}
-                </div>
-              )}
-
-              <p className="text-xs text-picoty-gray-700">
-                Periode : {new Date(test.periodStart).toLocaleDateString('fr-FR')} — {new Date(test.periodEnd).toLocaleDateString('fr-FR')}
-              </p>
-
-              <div className="flex gap-3">
-                <Button
-                  size="lg"
-                  className="flex-1"
-                  loading={completing === test.id}
-                  onClick={() => handleComplete(test.id, true)}
+            return (
+              <Card key={test.id} className="space-y-3">
+                {/* Header — clickable to expand */}
+                <button
+                  type="button"
+                  className="w-full flex items-start justify-between gap-3 text-left"
+                  onClick={() => setExpandedId(isExpanded ? null : test.id)}
                 >
-                  Conforme
-                </Button>
-                <Button
-                  variant="danger"
-                  size="lg"
-                  className="flex-1"
-                  loading={completing === test.id}
-                  onClick={() => handleComplete(test.id, false)}
-                >
-                  Non conforme
-                </Button>
-              </div>
-            </Card>
-          ))}
+                  <div>
+                    <p className="font-semibold text-picoty-gray-900">{test.testDefinition.name}</p>
+                    <p className="text-sm text-picoty-gray-700">{test.site.name}</p>
+                    <p className="text-xs text-picoty-gray-700 mt-0.5">
+                      {frequencyLabel[test.testDefinition.frequency] ?? test.testDefinition.frequency}
+                      {' — '}
+                      {new Date(test.periodStart).toLocaleDateString('fr-FR')} au {new Date(test.periodEnd).toLocaleDateString('fr-FR')}
+                    </p>
+                  </div>
+                  <StatusBadge status={test.status as 'pending' | 'overdue'} />
+                </button>
+
+                {/* Expanded form */}
+                {isExpanded && (
+                  <div className="space-y-3 pt-2 border-t border-picoty-gray-100">
+                    {/* Procedure */}
+                    {test.testDefinition.procedure && (
+                      <div className="bg-picoty-gray-50 rounded-lg p-3 text-sm text-picoty-gray-700 whitespace-pre-line">
+                        {test.testDefinition.procedure}
+                      </div>
+                    )}
+
+                    {/* Date de contrôle */}
+                    <div>
+                      <label htmlFor={`date-${test.id}`} className="block text-sm font-medium text-picoty-gray-700 mb-1">
+                        Date de contrôle
+                      </label>
+                      <input
+                        id={`date-${test.id}`}
+                        type="date"
+                        value={form.date}
+                        min={test.periodStart.split('T')[0]}
+                        max={test.periodEnd.split('T')[0]}
+                        onChange={(e) => updateForm(test.id, 'date', e.target.value)}
+                        className="w-full px-3 py-2.5 rounded-lg border border-picoty-gray-100 focus:outline-none focus:ring-2 focus:ring-picoty-red/50 text-base"
+                      />
+                    </div>
+
+                    {/* Commentaire */}
+                    <div>
+                      <label htmlFor={`comment-${test.id}`} className="block text-sm font-medium text-picoty-gray-700 mb-1">
+                        Commentaire (optionnel)
+                      </label>
+                      <textarea
+                        id={`comment-${test.id}`}
+                        value={form.comment}
+                        onChange={(e) => updateForm(test.id, 'comment', e.target.value)}
+                        rows={2}
+                        placeholder="Observations, remarques..."
+                        className="w-full px-3 py-2.5 rounded-lg border border-picoty-gray-100 focus:outline-none focus:ring-2 focus:ring-picoty-red/50 text-base resize-none"
+                      />
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex gap-3">
+                      <Button
+                        size="lg"
+                        className="flex-1"
+                        loading={completing === test.id}
+                        onClick={() => handleComplete(test.id, true)}
+                      >
+                        Conforme
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="lg"
+                        className="flex-1"
+                        loading={completing === test.id}
+                        onClick={() => handleComplete(test.id, false)}
+                      >
+                        Non conforme
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+/* Picoty Design Tokens */
+@theme {
+  --color-picoty-red: #C8102E;
+  --color-picoty-red-dark: #A00D24;
+  --color-picoty-red-light: #E8354D;
+  --color-picoty-white: #FFFFFF;
+  --color-picoty-gray-50: #F5F5F5;
+  --color-picoty-gray-100: #E0E0E0;
+  --color-picoty-gray-700: #333333;
+  --color-picoty-gray-900: #1A1A1A;
+
+  --color-status-ok: #22C55E;
+  --color-status-ok-light: #DCFCE7;
+  --color-status-nok: #EF4444;
+  --color-status-nok-light: #FEE2E2;
+  --color-status-pending: #F59E0B;
+  --color-status-pending-light: #FEF3C7;
+}
+
+body {
+  margin: 0;
+  background: var(--color-picoty-gray-50);
+  color: var(--color-picoty-gray-700);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100svh;
+}

@@ -1,0 +1,48 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import { config } from './lib/config.js';
+import { logger } from './lib/logger.js';
+import { errorHandler } from './middleware/error-handler.js';
+import { requestLogger } from './middleware/request-logger.js';
+import { authRouter } from './routes/auth.js';
+import { sitesRouter } from './routes/sites.js';
+import { testsRouter } from './routes/tests.js';
+import { healthRouter } from './routes/health.js';
+
+const app = express();
+
+// Security
+app.use(helmet());
+app.use(cors({
+  origin: config.corsOrigin,
+  credentials: true,
+}));
+app.use(rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
+}));
+
+// Body parsing
+app.use(express.json({ limit: '10mb' }));
+
+// Logging
+app.use(requestLogger);
+
+// Routes
+app.use('/api/v1/health', healthRouter);
+app.use('/api/v1/auth', authRouter);
+app.use('/api/v1/sites', sitesRouter);
+app.use('/api/v1/tests', testsRouter);
+
+// Error handling
+app.use(errorHandler);
+
+app.listen(config.port, () => {
+  logger.info(`API server running on port ${config.port}`);
+});
+
+export { app };

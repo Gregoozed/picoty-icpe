@@ -1,0 +1,152 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Sites & Équipements ────────────────────────────────────────────
+
+model Site {
+  id                String   @id @default(uuid())
+  dhycaId           String   @unique
+  name              String
+  address           String?
+  region            String?
+  operatingMode     String   @default("standard") // "standard" | "24h"
+  energyTypes       Json     @default("[]")       // ["carburant", "GPL", "GNL", "GNC"]
+  applicableRubriques Json   @default("[]")       // ["1432", "1434", ...]
+  lastDhycaSync     DateTime?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  equipments      Equipment[]
+  testAssignments TestAssignment[]
+  users           UserSite[]
+}
+
+model Equipment {
+  id              String   @id @default(uuid())
+  dhycaId         String   @unique
+  siteId          String
+  type            String   // "cuve_enterree_double_paroi", "tuyauterie_double_enveloppe", etc.
+  label           String?  // Libellé lisible
+  characteristics Json     @default("{}") // Détails techniques
+  installDate     DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@index([siteId])
+  @@index([type])
+}
+
+// ─── Tests ICPE ─────────────────────────────────────────────────────
+
+model TestDefinition {
+  id                String  @id @default(uuid())
+  name              String  // "Arrêt d'urgence", "Détecteur de fuite", etc.
+  description       String? // Texte descriptif importé de Yoobic
+  frequency         String  // "weekly" | "monthly" | "annual"
+  procedure         String? // Procédure de test (texte riche)
+  expectedResponses Json?   // Structure des réponses attendues
+  rules             Json    // Conditions d'applicabilité (moteur de règles)
+  isActive          Boolean @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  assignments TestAssignment[]
+
+  @@index([frequency])
+}
+
+model TestAssignment {
+  id               String    @id @default(uuid())
+  siteId           String
+  testDefinitionId String
+  periodStart      DateTime  // Début de la période (semaine, mois, année)
+  periodEnd        DateTime  // Fin de la période
+  dueDate          DateTime  // Date limite de réalisation
+  status           String    @default("pending") // "pending" | "completed_ok" | "completed_nok" | "overdue"
+  completedAt      DateTime?
+  completedBy      String?
+  controlDate      DateTime? // Date de contrôle saisie par l'utilisateur
+  isConform        Boolean?
+  comment          String?
+  attachments      Json?     // URLs des photos/pièces jointes
+  documentUrl      String?   // URL du document PDF généré
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  site           Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  testDefinition TestDefinition @relation(fields: [testDefinitionId], references: [id])
+
+  @@unique([siteId, testDefinitionId, periodStart])
+  @@index([status])
+  @@index([siteId, status])
+  @@index([dueDate])
+}
+
+// ─── Utilisateurs ───────────────────────────────────────────────────
+
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  name              String
+  role              String    @default("station_manager") // "station_manager" | "icpe_admin" | "super_admin"
+  authType          String    @default("local")           // "pinguin_sso" | "local"
+  passwordHash      String?
+  notificationPrefs Json?
+  isActive          Boolean   @default(true)
+  lastLogin         DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  sites UserSite[]
+
+  @@index([role])
+}
+
+model UserSite {
+  userId String
+  siteId String
+  role   String @default("operator") // "operator" | "manager"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  site Site @relation(fields: [siteId], references: [id], onDelete: Cascade)
+
+  @@id([userId, siteId])
+}
+
+// ─── Notifications ──────────────────────────────────────────────────
+
+model Notification {
+  id         String    @id @default(uuid())
+  userId     String
+  type       String    // "new_mission" | "weekly_reminder" | "daily_alert" | "monthly_report"
+  subject    String
+  body       String
+  status     String    @default("pending") // "pending" | "sent" | "failed"
+  retryCount Int       @default(0)
+  sentAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ─── Synchronisation DHYCA ──────────────────────────────────────────
+
+model SyncLog {
+  id                String    @id @default(uuid())
+  syncType          String    // "full" | "delta" | "manual"
+  status            String    // "success" | "partial" | "failed"
+  sitesUpdated      Int       @default(0)
+  equipmentsUpdated Int       @default(0)
+  errors            Json?
+  startedAt         DateTime
+  completedAt       DateTime?
+}

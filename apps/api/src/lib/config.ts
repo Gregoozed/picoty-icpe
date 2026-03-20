@@ -3,7 +3,11 @@ import { z } from 'zod';
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().default(3001),
-  DATABASE_URL: z.string().default('mysql://picoty_user:picoty_dev_password@localhost:3306/picoty_icpe'),
+  DB_HOST: z.string().default('localhost'),
+  DB_PORT: z.coerce.number().default(3306),
+  DB_NAME: z.string().default('picoty_icpe'),
+  DB_USER: z.string().default('picoty_user'),
+  DB_PASSWORD: z.string().default('picoty_dev_password'),
   JWT_SECRET: z.string().default('dev-secret-change-in-production'),
   JWT_EXPIRES_IN: z.string().default('24h'),
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
@@ -26,7 +30,13 @@ const env = parsed.data;
 export const config = {
   env: env.NODE_ENV,
   port: env.PORT,
-  databaseUrl: env.DATABASE_URL,
+  db: {
+    host: env.DB_HOST,
+    port: env.DB_PORT,
+    name: env.DB_NAME,
+    user: env.DB_USER,
+    password: env.DB_PASSWORD,
+  },
   jwt: {
     secret: env.JWT_SECRET,
     expiresIn: env.JWT_EXPIRES_IN,

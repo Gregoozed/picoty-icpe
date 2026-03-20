@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { prisma } from '../lib/prisma.js';
+import { sequelize } from '../db/index.js';
 
 export const healthRouter = Router();
 
 healthRouter.get('/', async (_req, res) => {
   try {
-    await prisma.$queryRaw`SELECT 1`;
+    await sequelize.authenticate();
     res.json({ status: 'ok', database: 'connected' });
   } catch {
     res.status(503).json({ status: 'error', database: 'disconnected' });

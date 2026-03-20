@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { prisma } from '../lib/prisma.js';
+import { Site, Equipment, TestAssignment, TestDefinition, UserSite } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 
 export const sitesRouter = Router();
@@ -7,50 +7,64 @@ export const sitesRouter = Router();
 sitesRouter.use(authenticate);
 
 // List sites (filtered by user role)
-sitesRouter.get('/', async (req, res) => {
-  const { role, userId } = req.user!;
+sitesRouter.get('/', async (req, res, next) => {
+  try {
+    const { role, userId } = req.user!;
 
-  const where = role === 'station_manager'
-    ? { users: { some: { userId } } }
-    : {};
+    let siteIds: string[] | undefined;
+    if (role === 'station_manager') {
+      const userSites = await UserSite.findAll({
+        where: { userId },
+        attributes: ['siteId'],
+      });
+      siteIds = userSites.map((us) => us.siteId);
+    }
 
-  const sites = await prisma.site.findMany({
-    where,
-    include: {
-      _count: {
-        select: { testAssignments: true, equipments: true },
-      },
-    },
-    orderBy: { name: 'asc' },
-  });
+    const where = siteIds ? { id: siteIds } : {};
 
-  res.json({ sites });
+    const sites = await Site.findAll({
+      where,
+      order: [['name', 'ASC']],
+    });
+
+    res.json({ sites });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // Get site detail
-sitesRouter.get('/:id', async (req, res) => {
-  const site = await prisma.site.findUnique({
-    where: { id: req.params.id },
-    include: {
-      equipments: true,
-      testAssignments: {
-        include: { testDefinition: true },
-        orderBy: { dueDate: 'desc' },
-        take: 50,
-      },
-    },
-  });
+sitesRouter.get('/:id', async (req, res, next) => {
+  try {
+    const site = await Site.findByPk(req.params.id, {
+      include: [
+        { model: Equipment, as: 'equipments' },
+        {
+          model: TestAssignment,
+          as: 'testAssignments',
+          include: [{ model: TestDefinition, as: 'testDefinition' }],
+          order: [['dueDate', 'DESC']],
+          limit: 50,
+        },
+      ],
+    });
 
-  if (!site) {
-    res.status(404).json({ error: { message: 'Site non trouvé' } });
-    return;
+    if (!site) {
+      res.status(404).json({ error: { message: 'Site non trouvé' } });
+      return;
+    }
+
+    res.json({ site });
+  } catch (error) {
+    next(error);
   }
-
-  res.json({ site });
 });
 
 // Admin: trigger DHYCA sync
-sitesRouter.post('/sync', authorize('icpe_admin', 'super_admin'), async (_req, res) => {
-  // TODO: Implement DHYCA sync service
-  res.json({ message: 'Synchronisation DHYCA déclenchée', status: 'pending' });
+sitesRouter.post('/sync', authorize('icpe_admin', 'super_admin'), async (_req, res, next) => {
+  try {
+    res.json({ message: 'Synchronisation DHYCA déclenchée', status: 'pending' });
+  } catch (error) {
+    next(error);
+  }
 });

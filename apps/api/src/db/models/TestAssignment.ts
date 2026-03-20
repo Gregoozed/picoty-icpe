@@ -1,0 +1,126 @@
+import { DataTypes, Model } from 'sequelize';
+import { sequelize } from '../index.js';
+
+export interface TestAssignmentAttributes {
+  id: string;
+  siteId: string;
+  testDefinitionId: string;
+  periodStart: Date;
+  periodEnd: Date;
+  dueDate: Date;
+  status: 'pending' | 'completed_ok' | 'completed_nok' | 'overdue';
+  completedAt: Date | null;
+  completedBy: string | null;
+  controlDate: Date | null;
+  isConform: boolean | null;
+  comment: string | null;
+  attachments: unknown[] | null;
+  documentUrl: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'completedAt' | 'completedBy' | 'controlDate' | 'isConform' | 'comment' | 'attachments' | 'documentUrl'> & {
+  id?: string;
+  status?: string;
+  completedAt?: Date | null;
+  completedBy?: string | null;
+  controlDate?: Date | null;
+  isConform?: boolean | null;
+  comment?: string | null;
+  attachments?: unknown[] | null;
+  documentUrl?: string | null;
+};
+
+export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignmentCreationAttributes> implements TestAssignmentAttributes {
+  declare id: string;
+  declare siteId: string;
+  declare testDefinitionId: string;
+  declare periodStart: Date;
+  declare periodEnd: Date;
+  declare dueDate: Date;
+  declare status: 'pending' | 'completed_ok' | 'completed_nok' | 'overdue';
+  declare completedAt: Date | null;
+  declare completedBy: string | null;
+  declare controlDate: Date | null;
+  declare isConform: boolean | null;
+  declare comment: string | null;
+  declare attachments: unknown[] | null;
+  declare documentUrl: string | null;
+  declare createdAt: Date;
+  declare updatedAt: Date;
+
+  // Associations loaded via include
+  declare testDefinition?: { name: string; frequency: string; procedure: string | null };
+  declare site?: { id: string; name: string };
+}
+
+TestAssignment.init(
+  {
+    id: {
+      type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
+      primaryKey: true,
+    },
+    siteId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+    },
+    testDefinitionId: {
+      type: DataTypes.UUID,
+      allowNull: false,
+    },
+    periodStart: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    periodEnd: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    dueDate: {
+      type: DataTypes.DATE,
+      allowNull: false,
+    },
+    status: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: 'pending',
+    },
+    completedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    completedBy: {
+      type: DataTypes.UUID,
+      allowNull: true,
+    },
+    controlDate: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    isConform: {
+      type: DataTypes.BOOLEAN,
+      allowNull: true,
+    },
+    comment: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    attachments: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
+    documentUrl: {
+      type: DataTypes.STRING(500),
+      allowNull: true,
+    },
+    createdAt: DataTypes.DATE,
+    updatedAt: DataTypes.DATE,
+  },
+  {
+    sequelize,
+    tableName: 'TestAssignments',
+    timestamps: true,
+  },
+);

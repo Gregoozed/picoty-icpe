@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { config } from './lib/config.js';
 import { logger } from './lib/logger.js';
+import { connectDatabase } from './db/index.js';
+import './db/models/index.js'; // Register models & associations
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 import { authRouter } from './routes/auth.js';
@@ -41,8 +43,13 @@ app.use('/api/v1/tests', testsRouter);
 // Error handling
 app.use(errorHandler);
 
-app.listen(config.port, () => {
-  logger.info(`API server running on port ${config.port}`);
-});
+async function start() {
+  await connectDatabase();
+  app.listen(config.port, () => {
+    logger.info(`API server running on port ${config.port}`);
+  });
+}
+
+start();
 
 export { app };

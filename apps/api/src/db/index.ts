@@ -11,6 +11,12 @@ export const sequelize = new Sequelize(
     port: config.db.port,
     dialect: 'mysql',
     logging: config.env === 'development' ? (msg) => logger.debug(msg) : false,
+    pool: {
+      max: 10,
+      min: 2,
+      acquire: 30000,
+      idle: 10000,
+    },
     define: {
       charset: 'utf8mb4',
       collate: 'utf8mb4_unicode_ci',

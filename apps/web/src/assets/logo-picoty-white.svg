@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 160">
+  <!-- picoty text -->
+  <text x="0" y="128" font-family="Arial Black, Arial, Helvetica, sans-serif" font-weight="900" font-size="145" fill="#FFFFFF" letter-spacing="-4">picoty</text>
+  <!-- Red dot on the i -->
+  <circle cx="120" cy="22" r="18" fill="#C8102E"/>
+  <!-- Red swoosh -->
+  <path d="M245 155 Q350 120 480 148" stroke="#C8102E" stroke-width="14" fill="none" stroke-linecap="round"/>
+</svg>

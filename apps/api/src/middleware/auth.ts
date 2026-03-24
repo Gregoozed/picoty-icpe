@@ -18,13 +18,20 @@ declare global {
 }
 
 export function authenticate(req: Request, _res: Response, next: NextFunction): void {
-  const header = req.headers.authorization;
+  // 1. Try httpOnly cookie first
+  let token = req.cookies?.token;
 
-  if (!header?.startsWith('Bearer ')) {
-    throw new AppError(401, 'Token manquant');
+  // 2. Fallback to Bearer header (backwards compat)
+  if (!token) {
+    const header = req.headers.authorization;
+    if (header?.startsWith('Bearer ')) {
+      token = header.slice(7);
+    }
   }
 
-  const token = header.slice(7);
+  if (!token) {
+    throw new AppError(401, 'Token manquant');
+  }
 
   try {
     const payload = jwt.verify(token, config.jwt.secret) as AuthPayload;

@@ -10,6 +10,9 @@ export interface NotificationAttributes {
   status: 'pending' | 'sent' | 'failed';
   retryCount: number;
   sentAt: Date | null;
+  isRead: boolean;
+  readAt: Date | null;
+  relatedId: string | null;
   createdAt: Date;
 }
 
@@ -22,6 +25,9 @@ export class Notification extends Model<NotificationAttributes> implements Notif
   declare status: 'pending' | 'sent' | 'failed';
   declare retryCount: number;
   declare sentAt: Date | null;
+  declare isRead: boolean;
+  declare readAt: Date | null;
+  declare relatedId: string | null;
   declare createdAt: Date;
 }
 
@@ -60,6 +66,19 @@ Notification.init(
     },
     sentAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    isRead: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+    },
+    readAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    relatedId: {
+      type: DataTypes.UUID,
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

@@ -83,6 +83,69 @@ conformityRouter.get('/dashboard', async (_req, res, next) => {
   }
 });
 
+// Stats for chart — completed tests grouped by week over last 12 months
+conformityRouter.get('/stats', async (req, res, next) => {
+  try {
+    const monthsBack = Math.min(24, Number(req.query.months) || 12);
+    const since = new Date();
+    since.setMonth(since.getMonth() - monthsBack);
+    since.setDate(1);
+    since.setHours(0, 0, 0, 0);
+
+    const completed = await TestAssignment.findAll({
+      attributes: [
+        [fn('DATE_FORMAT', col('completedAt'), '%Y-%m'), 'month'],
+        [fn('COUNT', col('id')), 'count'],
+      ],
+      where: {
+        completedAt: { [Op.gte]: since },
+        status: { [Op.in]: ['completed_ok', 'completed_nok'] },
+      },
+      group: [fn('DATE_FORMAT', col('completedAt'), '%Y-%m')],
+      order: [[fn('DATE_FORMAT', col('completedAt'), '%Y-%m'), 'ASC']],
+      raw: true,
+    }) as unknown as Array<{ month: string; count: number }>;
+
+    // Completion rate over time
+    const totalByMonth = await TestAssignment.findAll({
+      attributes: [
+        [fn('DATE_FORMAT', col('dueDate'), '%Y-%m'), 'month'],
+        'status',
+        [fn('COUNT', col('id')), 'count'],
+      ],
+      where: {
+        dueDate: { [Op.gte]: since },
+      },
+      group: [fn('DATE_FORMAT', col('dueDate'), '%Y-%m'), 'status'],
+      order: [[fn('DATE_FORMAT', col('dueDate'), '%Y-%m'), 'ASC']],
+      raw: true,
+    }) as unknown as Array<{ month: string; status: string; count: number }>;
+
+    // Build monthly data
+    const monthlyMap = new Map<string, { completed: number; total: number }>();
+    for (const row of totalByMonth) {
+      if (!monthlyMap.has(row.month)) monthlyMap.set(row.month, { completed: 0, total: 0 });
+      const entry = monthlyMap.get(row.month)!;
+      entry.total += Number(row.count);
+      if (row.status === 'completed_ok' || row.status === 'completed_nok') {
+        entry.completed += Number(row.count);
+      }
+    }
+
+    const chartData = Array.from(monthlyMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([month, data]) => ({
+        month,
+        completed: data.completed,
+        total: data.total,
+      }));
+
+    res.json({ chartData });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Détail conformité pour un site
 conformityRouter.get('/site/:siteId', async (req, res, next) => {
   try {

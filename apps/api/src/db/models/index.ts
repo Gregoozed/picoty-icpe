@@ -6,6 +6,13 @@ export { TestAssignment } from './TestAssignment.js';
 export { UserSite } from './UserSite.js';
 export { Notification } from './Notification.js';
 export { SyncLog } from './SyncLog.js';
+export { TestQuestion } from './TestQuestion.js';
+export { TestResponse } from './TestResponse.js';
+export { DocumentFolder } from './DocumentFolder.js';
+export { DocumentSlot } from './DocumentSlot.js';
+export { Document } from './Document.js';
+export { UserGroup } from './UserGroup.js';
+export { UserUserGroup } from './UserUserGroup.js';
 
 import { User } from './User.js';
 import { Site } from './Site.js';
@@ -13,6 +20,13 @@ import { Equipment } from './Equipment.js';
 import { TestDefinition } from './TestDefinition.js';
 import { TestAssignment } from './TestAssignment.js';
 import { UserSite } from './UserSite.js';
+import { TestQuestion } from './TestQuestion.js';
+import { TestResponse } from './TestResponse.js';
+import { DocumentFolder } from './DocumentFolder.js';
+import { DocumentSlot } from './DocumentSlot.js';
+import { Document } from './Document.js';
+import { UserGroup } from './UserGroup.js';
+import { UserUserGroup } from './UserUserGroup.js';
 
 // ─── Associations ───────────────────────────────────────────────────
 
@@ -32,6 +46,43 @@ TestAssignment.belongsTo(Site, { foreignKey: 'siteId', as: 'site' });
 TestDefinition.hasMany(TestAssignment, { foreignKey: 'testDefinitionId', as: 'assignments' });
 TestAssignment.belongsTo(TestDefinition, { foreignKey: 'testDefinitionId', as: 'testDefinition' });
 
+// TestDefinition -> TestQuestion (one-to-many)
+TestDefinition.hasMany(TestQuestion, { foreignKey: 'testDefinitionId', as: 'questions' });
+TestQuestion.belongsTo(TestDefinition, { foreignKey: 'testDefinitionId', as: 'testDefinition' });
+
+// TestAssignment -> TestResponse (one-to-many)
+TestAssignment.hasMany(TestResponse, { foreignKey: 'testAssignmentId', as: 'responses' });
+TestResponse.belongsTo(TestAssignment, { foreignKey: 'testAssignmentId', as: 'testAssignment' });
+
+// TestQuestion -> TestResponse (one-to-many)
+TestQuestion.hasMany(TestResponse, { foreignKey: 'testQuestionId', as: 'responses' });
+TestResponse.belongsTo(TestQuestion, { foreignKey: 'testQuestionId', as: 'question' });
+
 // UserSite associations
 UserSite.belongsTo(User, { foreignKey: 'userId' });
 UserSite.belongsTo(Site, { foreignKey: 'siteId' });
+
+// TestAssignment -> User (completedBy)
+TestAssignment.belongsTo(User, { foreignKey: 'completedBy', as: 'completedByUser' });
+
+// DocumentFolder (self-referencing tree)
+Site.hasMany(DocumentFolder, { foreignKey: 'siteId', as: 'folders' });
+DocumentFolder.belongsTo(Site, { foreignKey: 'siteId', as: 'site' });
+DocumentFolder.hasMany(DocumentFolder, { foreignKey: 'parentId', as: 'children' });
+DocumentFolder.belongsTo(DocumentFolder, { foreignKey: 'parentId', as: 'parent' });
+
+// DocumentSlot
+DocumentFolder.hasMany(DocumentSlot, { foreignKey: 'folderId', as: 'slots' });
+DocumentSlot.belongsTo(DocumentFolder, { foreignKey: 'folderId', as: 'folder' });
+
+// Document
+DocumentFolder.hasMany(Document, { foreignKey: 'folderId', as: 'documents' });
+Document.belongsTo(DocumentFolder, { foreignKey: 'folderId', as: 'folder' });
+DocumentSlot.hasMany(Document, { foreignKey: 'slotId', as: 'documents' });
+Document.belongsTo(DocumentSlot, { foreignKey: 'slotId', as: 'slot' });
+Site.hasMany(Document, { foreignKey: 'siteId', as: 'documents' });
+Document.belongsTo(Site, { foreignKey: 'siteId', as: 'site' });
+
+// User <-> UserGroup (many-to-many via UserUserGroup)
+User.belongsToMany(UserGroup, { through: UserUserGroup, foreignKey: 'userId', otherKey: 'groupId', as: 'groups' });
+UserGroup.belongsToMany(User, { through: UserUserGroup, foreignKey: 'groupId', otherKey: 'userId', as: 'users' });

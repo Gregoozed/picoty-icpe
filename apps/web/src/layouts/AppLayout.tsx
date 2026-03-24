@@ -1,136 +1,263 @@
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import type { ReactNode } from 'react';
+import { Outlet, Link, useLocation, useOutletContext } from 'react-router-dom';
+import { NotificationBell } from '../components/NotificationBell';
+import { useOnline } from '../hooks/useOnline';
+import { usePendingReviewCount } from '../hooks/usePendingReviewCount';
+import type { UserSite } from '../hooks/useAuth';
+import { ROLE_LABELS } from '../types/constants';
+import logoSrc from '../assets/logo-picoty-white.svg';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Home,
+  ClipboardCheck,
+  Calendar,
+  MapPin,
+  Users,
+  FolderOpen,
+  BadgeCheck,
+  Clock,
+  BarChart3,
+  Menu,
+  ChevronsUpDown,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-interface NavItemProps {
-  to: string;
-  label: string;
-  icon: ReactNode;
-  active: boolean;
+export interface AppContext {
+  userRole: string;
+  userSites: UserSite[];
+  isAdmin: boolean;
 }
 
-function NavItem({ to, label, icon, active }: NavItemProps) {
-  return (
-    <Link
-      to={to}
-      className={`flex flex-col items-center gap-1 px-3 py-2 text-xs font-medium transition-colors ${
-        active ? 'text-picoty-red' : 'text-picoty-gray-700 hover:text-picoty-red'
-      }`}
-    >
-      {icon}
-      {label}
-    </Link>
-  );
+export function useAppContext() {
+  return useOutletContext<AppContext>();
 }
 
 interface AppLayoutProps {
   userName: string;
   userRole: string;
+  userSites: UserSite[];
   onLogout: () => void;
 }
 
-export function AppLayout({ userName, userRole, onLogout }: AppLayoutProps) {
-  const location = useLocation();
-  const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
 
-  return (
-    <div className="min-h-svh flex flex-col">
-      {/* Top bar */}
-      <header className="bg-white border-b border-picoty-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-50">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-picoty-red rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-sm">P</span>
-            </div>
-            <span className="font-semibold text-picoty-gray-900 hidden sm:block">ICPE Picoty</span>
-          </Link>
-
-          {/* Desktop nav */}
-          <nav className="hidden sm:flex items-center gap-1 ml-6">
-            <DesktopLink to="/" active={location.pathname === '/'}>Accueil</DesktopLink>
-            <DesktopLink to="/tests" active={location.pathname.startsWith('/tests')}>Tests</DesktopLink>
-            <DesktopLink to="/sites" active={location.pathname.startsWith('/sites')}>Sites</DesktopLink>
-            {isAdmin && (
-              <DesktopLink to="/conformity" active={location.pathname.startsWith('/conformity')}>Conformité</DesktopLink>
-            )}
-          </nav>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-picoty-gray-700 hidden sm:block">{userName}</span>
-          <button
-            onClick={onLogout}
-            className="text-sm text-picoty-gray-700 hover:text-picoty-red transition-colors"
-          >
-            Déconnexion
-          </button>
-        </div>
-      </header>
-
-      {/* Content */}
-      <main className="flex-1 p-4 sm:p-6 max-w-5xl mx-auto w-full">
-        <Outlet />
-      </main>
-
-      {/* Mobile bottom nav */}
-      <nav className="bg-white border-t border-picoty-gray-100 flex justify-around py-1 sticky bottom-0 sm:hidden">
-        <NavItem
-          to="/"
-          label="Accueil"
-          active={location.pathname === '/'}
-          icon={
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1" />
-            </svg>
-          }
-        />
-        <NavItem
-          to="/tests"
-          label="Tests"
-          active={location.pathname.startsWith('/tests')}
-          icon={
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
-          }
-        />
-        <NavItem
-          to="/sites"
-          label="Sites"
-          active={location.pathname.startsWith('/sites')}
-          icon={
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          }
-        />
-        {isAdmin && (
-          <NavItem
-            to="/conformity"
-            label="Conformité"
-            active={location.pathname.startsWith('/conformity')}
-            icon={
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-              </svg>
-            }
-          />
-        )}
-      </nav>
-    </div>
-  );
+interface NavItem {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  show: boolean;
+  badge?: number;
 }
 
-function DesktopLink({ to, active, children }: { to: string; active: boolean; children: ReactNode }) {
+export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayoutProps) {
+  const location = useLocation();
+  const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
+  const online = useOnline();
+  const pendingReviewCount = usePendingReviewCount();
+
+  const navItems: NavItem[] = [
+    { to: '/', label: 'Accueil', show: true, icon: Home },
+    { to: '/tests', label: 'Mes tests', show: !isAdmin, icon: ClipboardCheck },
+    { to: '/calendar', label: 'Calendrier', show: true, icon: Calendar },
+    { to: '/sites', label: 'Sites', show: isAdmin, icon: MapPin },
+    { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
+    { to: '/documents', label: 'Classeur ICPE', show: true, icon: FolderOpen },
+    { to: '/reviews', label: 'Validations', show: isAdmin, icon: BadgeCheck, badge: pendingReviewCount },
+    { to: '/history', label: 'Historique', show: true, icon: Clock },
+    { to: '/conformity', label: 'Analyses', show: isAdmin, icon: BarChart3 },
+  ];
+
+  const visibleItems = navItems.filter((item) => item.show);
+
+  const isActive = (to: string) => {
+    if (to === '/') return location.pathname === '/';
+    return location.pathname.startsWith(to);
+  };
+
   return (
-    <Link
-      to={to}
-      className={`px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-        active
-          ? 'bg-picoty-red/10 text-picoty-red'
-          : 'text-picoty-gray-700 hover:bg-picoty-gray-50 hover:text-picoty-gray-900'
-      }`}
-    >
-      {children}
-    </Link>
+    <TooltipProvider>
+      <div className="min-h-svh flex">
+        {/* Desktop sidebar — icon only */}
+        <aside className="hidden sm:flex w-16 flex-col items-center py-4 shrink-0 sticky top-0 h-svh">
+          {/* Logo mark */}
+          <Link to="/" className="mb-6">
+            <div className="w-10 h-10 rounded-full bg-picoty-red flex items-center justify-center">
+              <span className="text-white font-black text-sm">P</span>
+            </div>
+          </Link>
+
+          {/* Nav icons with Tooltips */}
+          <nav className="flex-1 flex flex-col items-center gap-1.5 overflow-y-auto">
+            {visibleItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Tooltip key={item.to}>
+                  <TooltipTrigger asChild>
+                    <Link
+                      to={item.to}
+                      className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+                        isActive(item.to)
+                          ? 'bg-white text-[#0f0f0f]'
+                          : 'text-[#555] hover:text-white'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      {item.badge != null && item.badge > 0 && (
+                        <span className="absolute top-0 right-0 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-picoty-red text-white text-[8px] font-bold px-0.5 ring-1 ring-surface-base">
+                          {item.badge > 99 ? '99+' : item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={8}>
+                    {item.label}
+                    {item.badge != null && item.badge > 0 && ` (${item.badge})`}
+                  </TooltipContent>
+                </Tooltip>
+              );
+            })}
+          </nav>
+
+          {/* User avatar at bottom */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={onLogout}
+                className="mt-4"
+              >
+                <Avatar>
+                  <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-sm">
+                    {userName.charAt(0)}
+                  </AvatarFallback>
+                </Avatar>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={8}>
+              {userName} — {ROLE_LABELS[userRole] ?? userRole}
+            </TooltipContent>
+          </Tooltip>
+        </aside>
+
+        {/* Main content area */}
+        <div className="flex-1 flex flex-col min-w-0">
+          {!online && (
+            <div className="bg-status-pending text-white text-center py-2 text-sm font-medium">
+              Vous etes hors connexion
+            </div>
+          )}
+
+          {/* Mobile top bar */}
+          <header className="sm:hidden bg-surface-card px-4 py-3 flex items-center justify-between sticky top-0 z-50">
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon-sm" className="text-white/60">
+                  <Menu className="w-6 h-6" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-64 bg-card p-0" showCloseButton={false}>
+                {/* Drawer header */}
+                <SheetHeader className="px-5 py-5 border-b border-border">
+                  <SheetTitle className="flex items-center justify-between">
+                    <Link to="/">
+                      <img src={logoSrc} alt="Picoty" className="h-8" />
+                    </Link>
+                  </SheetTitle>
+                </SheetHeader>
+
+                {/* Station manager: show their single site */}
+                {!isAdmin && userSites.length === 1 && (
+                  <div className="px-5 py-3 border-b border-border">
+                    <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider mb-1">Ma station</p>
+                    <p className="text-sm font-medium text-foreground">{userSites[0].name}</p>
+                  </div>
+                )}
+
+                {/* Nav links */}
+                <ScrollArea className="flex-1">
+                  <nav className="px-3 py-4 space-y-1">
+                    {visibleItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.to}
+                          to={item.to}
+                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                            isActive(item.to)
+                              ? 'bg-white text-[#0f0f0f]'
+                              : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
+                          <span className="flex-1">{item.label}</span>
+                          {item.badge != null && item.badge > 0 && (
+                            <span className="min-w-[20px] h-5 flex items-center justify-center rounded-full bg-picoty-red text-white text-[11px] font-bold px-1.5">
+                              {item.badge > 99 ? '99+' : item.badge}
+                            </span>
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </nav>
+                </ScrollArea>
+
+                <Separator />
+
+                {/* User / logout at bottom */}
+                <div className="px-3 py-4">
+                  <button
+                    onClick={onLogout}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-white/5 hover:text-destructive transition-colors"
+                  >
+                    <Avatar size="sm">
+                      <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-xs">
+                        {userName.charAt(0)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1 text-left">
+                      <p className="font-medium text-foreground truncate text-sm">{userName}</p>
+                      <p className="text-xs text-muted-foreground truncate">{ROLE_LABELS[userRole] ?? userRole}</p>
+                    </div>
+                    <ChevronsUpDown className="w-4 h-4 opacity-40 shrink-0" />
+                  </button>
+                </div>
+              </SheetContent>
+            </Sheet>
+
+            <Link to="/">
+              <img src={logoSrc} alt="Picoty" className="h-6" />
+            </Link>
+            <NotificationBell />
+          </header>
+
+          {/* Desktop top bar */}
+          <header className="hidden sm:flex px-6 py-4 items-center justify-between sticky top-0 z-40">
+            <h2 className="text-lg font-semibold text-foreground">
+              {visibleItems.find((i) => isActive(i.to))?.label ?? 'Accueil'}
+            </h2>
+            <div className="flex items-center gap-3">
+              <NotificationBell />
+            </div>
+          </header>
+
+          <main className="flex-1 p-4 sm:p-6 w-full">
+            <Outlet context={{ userRole, userSites, isAdmin } satisfies AppContext} />
+          </main>
+        </div>
+      </div>
+    </TooltipProvider>
   );
 }

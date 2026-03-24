@@ -1,11 +1,32 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '../lib/api';
 
+export interface UserSite {
+  id: string;
+  name: string;
+  region: string | null;
+}
+
+export interface UserGroup {
+  id: string;
+  slug: string;
+  label: string;
+}
+
 interface User {
   id: string;
   email: string;
   name: string;
   role: 'station_manager' | 'icpe_admin' | 'super_admin';
+  sites?: UserSite[];
+  groups?: UserGroup[];
+}
+
+export interface DemoAccount {
+  id: string;
+  email: string;
+  name: string;
+  role: string;
 }
 
 interface AuthState {
@@ -22,17 +43,10 @@ export function useAuth() {
   });
 
   const fetchUser = useCallback(async () => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setState({ user: null, loading: false, error: null });
-      return;
-    }
-
     try {
       const { data } = await api.get('/auth/me');
       setState({ user: data.user, loading: false, error: null });
     } catch {
-      localStorage.removeItem('token');
       setState({ user: null, loading: false, error: null });
     }
   }, []);
@@ -44,9 +58,10 @@ export function useAuth() {
   const login = async (email: string, password: string) => {
     setState((s) => ({ ...s, loading: true, error: null }));
     try {
-      const { data } = await api.post('/auth/login', { email, password });
-      localStorage.setItem('token', data.token);
-      setState({ user: data.user, loading: false, error: null });
+      await api.post('/auth/login', { email, password });
+      // Fetch full user with sites after login cookie is set
+      const me = await api.get('/auth/me');
+      setState({ user: me.data.user, loading: false, error: null });
       return true;
     } catch (err: unknown) {
       const message =
@@ -57,10 +72,31 @@ export function useAuth() {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('token');
+  const demoLogin = async (email: string) => {
+    setState((s) => ({ ...s, loading: true, error: null }));
+    try {
+      await api.post('/auth/demo-login', { email });
+      // Fetch full user with sites after login cookie is set
+      const me = await api.get('/auth/me');
+      setState({ user: me.data.user, loading: false, error: null });
+      return true;
+    } catch (err: unknown) {
+      const message =
+        (err as { response?: { data?: { error?: { message?: string } } } })
+          .response?.data?.error?.message ?? 'Erreur de connexion';
+      setState((s) => ({ ...s, loading: false, error: message }));
+      return false;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // ignore
+    }
     setState({ user: null, loading: false, error: null });
   };
 
-  return { ...state, login, logout };
+  return { ...state, login, demoLogin, logout };
 }

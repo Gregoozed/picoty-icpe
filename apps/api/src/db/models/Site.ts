@@ -7,6 +7,8 @@ export interface SiteAttributes {
   name: string;
   address: string | null;
   region: string | null;
+  latitude: number | null;
+  longitude: number | null;
   operatingMode: 'standard' | '24h';
   energyTypes: string[];
   applicableRubriques: string[];
@@ -15,9 +17,11 @@ export interface SiteAttributes {
   updatedAt: Date;
 }
 
-export type SiteCreationAttributes = Omit<SiteAttributes, 'id' | 'createdAt' | 'updatedAt' | 'lastDhycaSync'> & {
+export type SiteCreationAttributes = Omit<SiteAttributes, 'id' | 'createdAt' | 'updatedAt' | 'lastDhycaSync' | 'latitude' | 'longitude'> & {
   id?: string;
   lastDhycaSync?: Date | null;
+  latitude?: number | null;
+  longitude?: number | null;
 };
 
 export class Site extends Model<SiteAttributes, SiteCreationAttributes> implements SiteAttributes {
@@ -26,6 +30,8 @@ export class Site extends Model<SiteAttributes, SiteCreationAttributes> implemen
   declare name: string;
   declare address: string | null;
   declare region: string | null;
+  declare latitude: number | null;
+  declare longitude: number | null;
   declare operatingMode: 'standard' | '24h';
   declare energyTypes: string[];
   declare applicableRubriques: string[];
@@ -56,6 +62,14 @@ Site.init(
     },
     region: {
       type: DataTypes.STRING(100),
+      allowNull: true,
+    },
+    latitude: {
+      type: DataTypes.FLOAT,
+      allowNull: true,
+    },
+    longitude: {
+      type: DataTypes.FLOAT,
       allowNull: true,
     },
     operatingMode: {

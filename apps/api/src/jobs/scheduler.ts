@@ -44,7 +44,13 @@ export function startScheduler() {
     logger.info(`[CRON] Generated ${total} monthly assignments`);
   });
 
-  // Every day at 8:00 — send overdue reminders
+  // Every day at 7:00 — create due-soon reminders (tests due within 3 days)
+  cron.schedule('0 7 * * *', async () => {
+    logger.info('[CRON] Creating due-soon reminders...');
+    await notificationService.createDueSoonReminders();
+  });
+
+  // Every day at 8:00 — create overdue reminders + send all pending notifications
   cron.schedule('0 8 * * *', async () => {
     logger.info('[CRON] Sending overdue reminders...');
     await notificationService.createOverdueReminders();

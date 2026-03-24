@@ -1,28 +1,76 @@
 @import "tailwindcss";
 
-/* Picoty Design Tokens */
+/* Picoty Design Tokens — Dark Theme */
 @theme {
+  /* Surfaces */
+  --color-surface-base: #0f0f0f;
+  --color-surface-card: #1a1a1a;
+  --color-surface-elevated: #242424;
+  --color-accent-green: #c8f06a;
+  --color-accent-green-light: #d4f0a0;
+  --color-accent-violet: #e8e0f8;
+
+  /* Brand */
   --color-picoty-red: #C8102E;
   --color-picoty-red-dark: #A00D24;
   --color-picoty-red-light: #E8354D;
   --color-picoty-white: #FFFFFF;
-  --color-picoty-gray-50: #F5F5F5;
-  --color-picoty-gray-100: #E0E0E0;
-  --color-picoty-gray-700: #333333;
-  --color-picoty-gray-900: #1A1A1A;
 
+  /* Grays — remapped for dark mode */
+  --color-picoty-gray-50: #1a1a1a;
+  --color-picoty-gray-100: #2a2a2a;
+  --color-picoty-gray-700: #888888;
+  --color-picoty-gray-900: #ffffff;
+
+  /* Status */
   --color-status-ok: #22C55E;
-  --color-status-ok-light: #DCFCE7;
+  --color-status-ok-light: #0a2e14;
   --color-status-nok: #EF4444;
-  --color-status-nok-light: #FEE2E2;
+  --color-status-nok-light: #2e0a0a;
   --color-status-pending: #F59E0B;
-  --color-status-pending-light: #FEF3C7;
+  --color-status-pending-light: #2e2006;
+
+  /* shadcn/ui semantic tokens */
+  --color-background: var(--color-surface-base);
+  --color-foreground: #ffffff;
+  --color-card: var(--color-surface-card);
+  --color-card-foreground: #ffffff;
+  --color-popover: var(--color-surface-card);
+  --color-popover-foreground: #ffffff;
+  --color-primary: var(--color-picoty-red);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-surface-elevated);
+  --color-secondary-foreground: #ffffff;
+  --color-muted: var(--color-surface-elevated);
+  --color-muted-foreground: #888888;
+  --color-accent: var(--color-surface-elevated);
+  --color-accent-foreground: #ffffff;
+  --color-destructive: var(--color-status-nok);
+  --color-destructive-foreground: #ffffff;
+  --color-border: #2a2a2a;
+  --color-input: #2a2a2a;
+  --color-ring: var(--color-picoty-red);
+
+  /* Dark card variant (KPIs, metrics, nav) */
+  --color-dark-card: var(--color-surface-card);
+  --color-dark-card-foreground: #ffffff;
+
+
+  /* Radius */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+:root {
+  --radius: 0.75rem;
 }
 
 body {
   margin: 0;
-  background: var(--color-picoty-gray-50);
-  color: var(--color-picoty-gray-700);
+  background: var(--color-surface-base);
+  color: var(--color-picoty-gray-900);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -30,4 +78,52 @@ body {
 
 #root {
   min-height: 100svh;
+}
+
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+.animate-slide-in {
+  animation: slide-in-left 0.2s ease-out;
+}
+
+/* Leaflet popup — clean modern look */
+.leaflet-popup-content-wrapper {
+  border-radius: 16px !important;
+  padding: 0 !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.35), 0 2px 8px rgba(0,0,0,0.1) !important;
+  border: 1px solid rgba(0,0,0,0.06) !important;
+  overflow: hidden !important;
+}
+.leaflet-popup-content {
+  margin: 14px 16px !important;
+  font-family: 'Inter', system-ui, sans-serif !important;
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+}
+.leaflet-popup-tip-container {
+  margin-top: -1px;
+}
+.leaflet-popup-tip {
+  box-shadow: none !important;
+  border: 1px solid rgba(0,0,0,0.04) !important;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: #aaa !important;
+  font-size: 20px !important;
+  font-weight: 300 !important;
+  top: 8px !important;
+  right: 10px !important;
+  width: 24px !important;
+  height: 24px !important;
+  line-height: 24px !important;
+  text-align: center !important;
+  border-radius: 8px !important;
+  transition: all 0.15s ease !important;
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: #333 !important;
+  background: rgba(0,0,0,0.05) !important;
 }

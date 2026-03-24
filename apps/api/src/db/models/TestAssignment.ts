@@ -8,7 +8,7 @@ export interface TestAssignmentAttributes {
   periodStart: Date;
   periodEnd: Date;
   dueDate: Date;
-  status: 'pending' | 'completed_ok' | 'completed_nok' | 'overdue';
+  status: 'pending' | 'pending_review' | 'completed_ok' | 'completed_nok' | 'overdue';
   completedAt: Date | null;
   completedBy: string | null;
   controlDate: Date | null;
@@ -16,11 +16,13 @@ export interface TestAssignmentAttributes {
   comment: string | null;
   attachments: unknown[] | null;
   documentUrl: string | null;
+  reviewedBy: string | null;
+  reviewedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'completedAt' | 'completedBy' | 'controlDate' | 'isConform' | 'comment' | 'attachments' | 'documentUrl'> & {
+export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'completedAt' | 'completedBy' | 'controlDate' | 'isConform' | 'comment' | 'attachments' | 'documentUrl' | 'reviewedBy' | 'reviewedAt'> & {
   id?: string;
   status?: string;
   completedAt?: Date | null;
@@ -30,6 +32,8 @@ export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'i
   comment?: string | null;
   attachments?: unknown[] | null;
   documentUrl?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: Date | null;
 };
 
 export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignmentCreationAttributes> implements TestAssignmentAttributes {
@@ -39,7 +43,7 @@ export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignme
   declare periodStart: Date;
   declare periodEnd: Date;
   declare dueDate: Date;
-  declare status: 'pending' | 'completed_ok' | 'completed_nok' | 'overdue';
+  declare status: 'pending' | 'pending_review' | 'completed_ok' | 'completed_nok' | 'overdue';
   declare completedAt: Date | null;
   declare completedBy: string | null;
   declare controlDate: Date | null;
@@ -47,6 +51,8 @@ export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignme
   declare comment: string | null;
   declare attachments: unknown[] | null;
   declare documentUrl: string | null;
+  declare reviewedBy: string | null;
+  declare reviewedAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 
@@ -113,6 +119,14 @@ TestAssignment.init(
     },
     documentUrl: {
       type: DataTypes.STRING(500),
+      allowNull: true,
+    },
+    reviewedBy: {
+      type: DataTypes.UUID,
+      allowNull: true,
+    },
+    reviewedAt: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

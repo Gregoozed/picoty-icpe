@@ -7,6 +7,7 @@ import { Separator } from '@/components/ui/separator';
 import { api } from '../../lib/api';
 import { FrequencyBadge } from '../../components/ui/FrequencyBadge';
 import { DashboardSkeleton, CardListSkeleton } from '../../components/ui/PageSkeletons';
+import { ErrorState } from '../../components/ErrorState';
 
 interface TestAssignment {
   id: string;
@@ -49,7 +50,7 @@ export function DashboardPage({ userName, userRole, userSites, userEntity }: Das
 // ─── Admin dashboard ──────────────────────────────────────────────────
 
 function AdminDashboard() {
-  const { data: dashboardData, isLoading: loadingDashboard } = useQuery({
+  const { data: dashboardData, isLoading: loadingDashboard, isError: isErrorDashboard, refetch: refetchDashboard } = useQuery({
     queryKey: ['conformity-dashboard'],
     queryFn: () => api.get('/conformity/dashboard').then(r => r.data),
     staleTime: 5 * 60_000, // 5 min
@@ -62,6 +63,8 @@ function AdminDashboard() {
   if (loading) {
     return <DashboardSkeleton />;
   }
+
+  if (isErrorDashboard) return <ErrorState onRetry={refetchDashboard} />;
 
   const totalOverdue = sites.reduce((a, s) => a + s.stats.overdue, 0);
   const totalPending = sites.reduce((a, s) => a + s.stats.pending, 0);
@@ -157,7 +160,7 @@ interface UserDashboardProps {
 }
 
 function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
-  const { data: testsData, isLoading: loading } = useQuery({
+  const { data: testsData, isLoading: loading, isError: isErrorTests, refetch: refetchTests } = useQuery({
     queryKey: ['my-tests'],
     queryFn: () => api.get('/tests/my-tests').then(r => r.data),
     staleTime: 30_000, // 30s
@@ -167,6 +170,8 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
   if (loading) {
     return <CardListSkeleton count={5} />;
   }
+
+  if (isErrorTests) return <ErrorState onRetry={refetchTests} />;
 
   const overdue = tests.filter((t) => t.status === 'overdue');
   const pending = tests.filter((t) => t.status === 'pending');

@@ -197,6 +197,7 @@ export function QuestionForm({
         <button
           type="button"
           onClick={onClose}
+          aria-label="Fermer"
           className="p-2 text-white/60 hover:text-picoty-red transition-colors shrink-0 ml-3"
         >
           <X className="w-6 h-6" />
@@ -335,6 +336,7 @@ export function QuestionForm({
                             <button
                               type="button"
                               onClick={() => setAttachment(q.id, null)}
+                              aria-label="Supprimer la piece jointe"
                               className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
                             >
                               <X className="w-4 h-4" />

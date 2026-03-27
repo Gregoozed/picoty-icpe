@@ -90,6 +90,7 @@ export function CalendarPage() {
               <button
                 type="button"
                 onClick={goToPrev}
+                aria-label="Mois precedent"
                 className="p-1.5 sm:p-2 min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
@@ -98,6 +99,7 @@ export function CalendarPage() {
               <button
                 type="button"
                 onClick={goToNext}
+                aria-label="Mois suivant"
                 className="p-1.5 sm:p-2 min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
               >
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
@@ -172,7 +174,7 @@ export function CalendarPage() {
                   <h3 className="font-semibold text-white capitalize">{selectedDateLabel}</h3>
                   <p className="text-xs text-white/60">{(filteredDays[selectedDay] ?? []).length} test{(filteredDays[selectedDay] ?? []).length > 1 ? 's' : ''}</p>
                 </div>
-                <button type="button" onClick={() => setSelectedDay(null)} className="p-2 text-white/60">
+                <button type="button" onClick={() => setSelectedDay(null)} className="p-2 text-white/60" aria-label="Fermer">
                   <X className="w-5 h-5" />
                 </button>
               </div>

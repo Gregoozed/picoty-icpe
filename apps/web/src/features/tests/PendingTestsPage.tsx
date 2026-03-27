@@ -12,6 +12,7 @@ import { Pagination } from '../../components/ui/Pagination';
 import { DatePicker } from '@/components/ui/date-picker';
 import { api } from '../../lib/api';
 import { useAppContext } from '../../layouts/AppLayout';
+import { ErrorState } from '../../components/ErrorState';
 import { FREQUENCY_OPTIONS } from '../../types/constants';
 
 const STATUS_OPTIONS = [
@@ -50,7 +51,7 @@ export function PendingTestsPage() {
 
   const sites = isAdmin ? (sitesData ?? []) : userSites.map((s) => ({ id: s.id, name: s.name, region: null }));
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['pending-tests', page, filterStatus, filterFrequency, filterSiteId, filterDateFrom?.toISOString(), filterDateTo?.toISOString()],
     queryFn: () => {
       const params = new URLSearchParams();
@@ -129,7 +130,9 @@ export function PendingTestsPage() {
       </div>
 
       {/* List */}
-      {isLoading ? (
+      {isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : isLoading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="w-7 h-7 animate-spin text-picoty-red" />
         </div>
@@ -233,6 +236,7 @@ function ReminderButton({ testId }: { testId: string }) {
       disabled={state === 'sending'}
       className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-white/60 hover:text-picoty-red hover:bg-picoty-red/10 transition-colors shrink-0 disabled:opacity-50"
       title="Envoyer un rappel par email"
+      aria-label="Envoyer un rappel par email"
     >
       {state === 'sending' ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin" />

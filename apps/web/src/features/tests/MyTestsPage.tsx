@@ -9,6 +9,7 @@ import { FrequencyBadge } from '../../components/ui/FrequencyBadge';
 import { QuestionForm } from './QuestionForm';
 import { api } from '../../lib/api';
 import { useAppContext } from '../../layouts/AppLayout';
+import { ErrorState } from '../../components/ErrorState';
 
 interface TestQuestion {
   id: string;
@@ -42,7 +43,7 @@ export function MyTestsPage() {
   const [activeTestId, setActiveTestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'weekly' | 'monthly' | 'quarterly' | 'annual'>('all');
 
-  const { data: testsData, isLoading: loading } = useQuery({
+  const { data: testsData, isLoading: loading, isError, refetch } = useQuery({
     queryKey: ['my-tests'],
     queryFn: () => api.get('/tests/my-tests').then(r => r.data),
     staleTime: 30_000,
@@ -69,6 +70,8 @@ export function MyTestsPage() {
       </div>
     );
   }
+
+  if (isError) return <ErrorState onRetry={refetch} />;
 
   const filtered = filter === 'all' ? tests : tests.filter((t) => t.testDefinition.frequency === filter);
   const overdue = filtered.filter((t) => t.status === 'overdue');

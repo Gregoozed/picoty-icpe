@@ -5,6 +5,7 @@ import { Search, MapPin, Fuel, ChevronRight, Map as MapIcon, List } from 'lucide
 import { CardListSkeleton } from '../../components/ui/PageSkeletons';
 import { SitesMapPage } from './SitesMapPage';
 import { api } from '../../lib/api';
+import { ErrorState } from '../../components/ErrorState';
 import type { Site } from '../../types/sites';
 
 export function SitesPage() {
@@ -12,7 +13,7 @@ export function SitesPage() {
   const [view, setView] = useState<'list' | 'map'>('list');
   const [entityFilter, setEntityFilter] = useState<string | null>(null);
 
-  const { data: sitesData, isLoading: loading } = useQuery({
+  const { data: sitesData, isLoading: loading, isError, refetch } = useQuery({
     queryKey: ['sites'],
     queryFn: () => api.get('/sites').then(r => r.data),
     staleTime: 10 * 60_000,
@@ -49,6 +50,8 @@ export function SitesPage() {
     );
   }
 
+  if (isError) return <ErrorState onRetry={refetch} />;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-4">
@@ -62,6 +65,7 @@ export function SitesPage() {
               onClick={() => setView('list')}
               className={`p-1.5 rounded-md transition-colors ${view === 'list' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}`}
               title="Vue liste"
+              aria-label="Vue liste"
             >
               <List className="w-4 h-4" />
             </button>
@@ -70,6 +74,7 @@ export function SitesPage() {
               onClick={() => setView('map')}
               className={`p-1.5 rounded-md transition-colors ${view === 'map' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}`}
               title="Vue carte"
+              aria-label="Vue carte"
             >
               <MapIcon className="w-4 h-4" />
             </button>

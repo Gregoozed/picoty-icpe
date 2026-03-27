@@ -39,6 +39,7 @@ import {
   ChevronsUpDown,
   Lock,
   LogOut,
+  Wrench,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -97,7 +98,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
     { to: '/', label: 'Accueil', show: true, icon: Home },
     { to: '/tests', label: 'Mes tests', show: !isAdmin, icon: ClipboardCheck },
     { to: '/calendar', label: 'Calendrier', show: true, icon: Calendar },
-    { to: '/pending-tests', label: 'Tests', show: true, icon: ListChecks },
+    { to: '/pending-tests', label: 'Tests', show: isAdmin, icon: ListChecks },
     { to: '/sites', label: 'Sites', show: isAdmin, icon: MapPin },
     { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
     { to: '/documents', label: 'Classeur ICPE', show: true, icon: FolderOpen },
@@ -158,11 +159,30 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
             })}
           </nav>
 
+          {/* GMAO link for non-admin users */}
+          {!isAdmin && (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <a
+                  href="https://corim.picoty.fr"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-11 h-11 flex items-center justify-center rounded-full text-amber-400 hover:text-amber-300 transition-colors"
+                >
+                  <Wrench className="w-5 h-5" />
+                </a>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={8}>
+                Demande d'intervention
+              </TooltipContent>
+            </Tooltip>
+          )}
+
           {/* User avatar at bottom with dropdown */}
           <div className="relative mt-4">
             <Tooltip>
               <TooltipTrigger asChild>
-                <button onClick={() => setShowUserMenu(!showUserMenu)}>
+                <button onClick={() => setShowUserMenu(!showUserMenu)} aria-label="Menu utilisateur">
                   <Avatar>
                     <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-sm">
                       {userName.charAt(0)}
@@ -186,7 +206,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                   </div>
                   <button
                     onClick={() => { setShowUserMenu(false); setShowPasswordModal(true); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left text-white/70 hover:bg-white/5 hover:text-white transition-colors"
                   >
                     <Lock className="w-4 h-4" />
                     Changer le mot de passe
@@ -216,7 +236,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
           <header className={`sm:hidden bg-surface-card px-4 py-3 flex items-center justify-between sticky top-0 z-50 transition-transform duration-300 ${headerHidden ? '-translate-y-full' : 'translate-y-0'}`}>
             <Sheet>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon-sm" className="text-white/60">
+                <Button variant="ghost" size="icon-sm" className="text-white/60" aria-label="Menu de navigation">
                   <Menu className="w-6 h-6" />
                 </Button>
               </SheetTrigger>
@@ -266,6 +286,21 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                   </nav>
                 </ScrollArea>
 
+                {/* GMAO link for non-admin users */}
+                {!isAdmin && (
+                  <div className="px-3 py-1">
+                    <a
+                      href="https://corim.picoty.fr"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-amber-500/10 transition-colors"
+                    >
+                      <Wrench className="w-5 h-5" />
+                      Demande d'intervention
+                    </a>
+                  </div>
+                )}
+
                 <Separator />
 
                 {/* User section at bottom */}
@@ -283,7 +318,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                   </div>
                   <button
                     onClick={() => setShowPasswordModal(true)}
-                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-white/5 transition-colors"
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-left text-muted-foreground hover:bg-white/5 transition-colors"
                   >
                     <Lock className="w-4 h-4" />
                     Changer le mot de passe

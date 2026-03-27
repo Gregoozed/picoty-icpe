@@ -224,7 +224,7 @@ documentsRouter.post('/slots/:slotId/upload', upload.single('file'), async (req,
     });
     if (!slot) throw new AppError(404, 'Emplacement non trouvé');
 
-    const folder = (slot as any).folder;
+    const folder = await checkFolderAccess((slot as any).folder.id, req.user!);
     const relativePath = path.relative(path.resolve('uploads'), file.path);
 
     // Accept expiresAt for VP slots

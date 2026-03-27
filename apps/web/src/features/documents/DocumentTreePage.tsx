@@ -9,6 +9,7 @@ import { SiteCombobox } from '../../components/ui/SiteCombobox';
 import { PdfViewer } from '../../components/ui/PdfViewer';
 import { api } from '../../lib/api';
 import { useAppContext } from '../../layouts/AppLayout';
+import { ErrorState } from '../../components/ErrorState';
 
 interface FolderNode {
   id: string;
@@ -116,7 +117,7 @@ export function DocumentTreePage() {
   }, [sites, isAdmin, userSites, selectedSiteId, setSelectedSiteId]);
 
   // Folder tree query
-  const { data: treeData, isLoading: loading } = useQuery({
+  const { data: treeData, isLoading: loading, isError: isErrorTree, refetch: refetchTree } = useQuery({
     queryKey: ['document-tree', selectedSiteId],
     queryFn: () => api.get(`/documents/tree/${selectedSiteId}`).then(r => r.data),
     enabled: !!selectedSiteId,
@@ -242,6 +243,8 @@ export function DocumentTreePage() {
   if (loading && folders.length === 0) {
     return <DocumentTreeSkeleton />;
   }
+
+  if (isErrorTree) return <ErrorState onRetry={refetchTree} />;
 
   return (
     <div className="space-y-4">
@@ -495,6 +498,7 @@ export function DocumentTreePage() {
                                   onClick={() => handleDelete(doc!.id)}
                                   className="p-2 text-white/40 hover:text-status-nok transition-colors"
                                   title="Supprimer"
+                                  aria-label="Supprimer le document"
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </button>
@@ -520,6 +524,7 @@ export function DocumentTreePage() {
                                     : 'text-picoty-red hover:bg-picoty-red/10'
                                 }`}
                                 title={isFilled ? 'Remplacer' : 'Ajouter'}
+                                aria-label={isFilled ? 'Remplacer le document' : 'Ajouter un document'}
                               >
                                 {isUploading ? (
                                   <Loader2 className="animate-spin w-4 h-4 text-picoty-red" />

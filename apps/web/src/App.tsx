@@ -53,7 +53,7 @@ function App() {
           <Route path="/" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><DashboardPage userName={user.name} userRole={user.role} userSites={userSites} userEntity={user.entity} /></Suspense></ErrorBoundary>} />
           <Route path="/tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><MyTestsPage /></Suspense></ErrorBoundary>} />
           <Route path="/calendar" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><CalendarPage /></Suspense></ErrorBoundary>} />
-          <Route path="/pending-tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><PendingTestsPage /></Suspense></ErrorBoundary>} />
+          {isAdmin && <Route path="/pending-tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><PendingTestsPage /></Suspense></ErrorBoundary>} />}
           {isAdmin && <Route path="/sites" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SitesPage /></Suspense></ErrorBoundary>} />}
           <Route path="/sites/:id" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SiteDetailPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/admin/users" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><UsersPage /></Suspense></ErrorBoundary>} />}

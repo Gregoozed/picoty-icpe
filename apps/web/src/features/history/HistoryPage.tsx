@@ -15,6 +15,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useAppContext } from '../../layouts/AppLayout';
+import { ErrorState } from '../../components/ErrorState';
 import { FREQUENCY_OPTIONS } from '../../types/constants';
 import type { ResponseDetail } from '../../types/tests';
 
@@ -84,7 +85,7 @@ export function HistoryPage() {
   const sites: SiteOption[] = sitesData?.sites ?? [];
 
   // History query
-  const { data: historyData, isLoading: loading } = useQuery({
+  const { data: historyData, isLoading: loading, isError, refetch } = useQuery({
     queryKey: ['history', page, filterSiteId, filterStatus, filterFrequency, filterDateFrom, filterDateTo],
     queryFn: () => {
       const params = new URLSearchParams();
@@ -385,7 +386,9 @@ export function HistoryPage() {
       </Card>
 
       {/* Results */}
-      {loading ? (
+      {isError ? (
+        <ErrorState onRetry={refetch} />
+      ) : loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-picoty-red" />
         </div>

@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Trash2, Upload, Loader2, ChevronRight, ChevronLeft } from 'lucide-react';
 import { Card } from '../../components/ui/CardLegacy';
+import { DropZone } from '../../components/ui/DropZone';
 import { DocumentTreeSkeleton } from '../../components/ui/PageSkeletons';
 import { SiteCombobox } from '../../components/ui/SiteCombobox';
 import { PdfViewer } from '../../components/ui/PdfViewer';
@@ -188,11 +189,12 @@ export function DocumentTreePage() {
     }
   };
 
+  const filledCount = slots.filter((s) => s.documents.length > 0).length;
+  const firstEmptySlot = useMemo(() => slots.find((s) => s.documents.length === 0), [slots]);
+
   if (loading && folders.length === 0) {
     return <DocumentTreeSkeleton />;
   }
-
-  const filledCount = slots.filter((s) => s.documents.length > 0).length;
 
   return (
     <div className="space-y-4">
@@ -309,6 +311,14 @@ export function DocumentTreePage() {
         {/* Slot panel */}
         <div className="sm:col-span-3">
           {selectedFolderId ? (
+            <DropZone
+              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+              onFile={(file) => {
+                if (firstEmptySlot) handleUploadToSlot(firstEmptySlot.id, file);
+              }}
+              disabled={!firstEmptySlot || !!uploadingSlotId}
+              className="rounded-2xl"
+            >
             <Card className="space-y-4">
               <h2 className="font-semibold text-white text-lg">{selectedFolderName}</h2>
 
@@ -345,79 +355,79 @@ export function DocumentTreePage() {
 
                       return (
                         <div key={slot.id} className="py-3 flex items-center gap-3">
-                          {/* Status icon */}
-                          <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
-                            isFilled ? 'bg-status-ok/10' : 'bg-white/10'
-                          }`}>
-                            {isFilled ? (
-                              <Check className="w-4 h-4 text-status-ok" strokeWidth={3} />
-                            ) : (
-                              <div className="w-3 h-3 rounded-full border-2 border-white/30" />
-                            )}
-                          </div>
-
-                          {/* Slot info */}
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <p className={`text-sm truncate ${isFilled ? 'font-medium text-white' : 'text-white/60'}`}>
-                                {slot.name}
-                              </p>
-                              <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SLOT_TYPE_COLORS[slot.slotType] ?? SLOT_TYPE_COLORS.generique}`}>
-                                {SLOT_TYPE_LABELS[slot.slotType] ?? slot.slotType}
-                              </span>
-                            </div>
-                            {doc && (
-                              <button
-                                type="button"
-                                onClick={() => handleViewOrDownload(doc.id, doc.filename, doc.mimeType)}
-                                className="text-xs text-picoty-red hover:underline mt-0.5 truncate block max-w-full"
-                              >
-                                {doc.filename} ({formatSize(doc.fileSize)})
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Actions */}
-                          <div className="flex items-center gap-1 shrink-0">
-                            {isFilled && isAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => handleDelete(doc!.id)}
-                                className="p-2 text-white/40 hover:text-status-nok transition-colors"
-                                title="Supprimer"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            )}
-                            <input
-                              ref={(el) => { fileRefs.current[slot.id] = el; }}
-                              type="file"
-                              accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
-                              className="hidden"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) handleUploadToSlot(slot.id, file);
-                                e.target.value = '';
-                              }}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => fileRefs.current[slot.id]?.click()}
-                              disabled={isUploading}
-                              className={`p-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg ${
-                                isFilled
-                                  ? 'text-white/40 hover:text-picoty-red'
-                                  : 'text-picoty-red hover:bg-picoty-red/10'
-                              }`}
-                              title={isFilled ? 'Remplacer' : 'Ajouter'}
-                            >
-                              {isUploading ? (
-                                <Loader2 className="animate-spin w-4 h-4 text-picoty-red" />
+                            {/* Status icon */}
+                            <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                              isFilled ? 'bg-status-ok/10' : 'bg-white/10'
+                            }`}>
+                              {isFilled ? (
+                                <Check className="w-4 h-4 text-status-ok" strokeWidth={3} />
                               ) : (
-                                <Upload className="w-5 h-5" />
+                                <div className="w-3 h-3 rounded-full border-2 border-white/30" />
                               )}
-                            </button>
-                          </div>
+                            </div>
+
+                            {/* Slot info */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <p className={`text-sm truncate ${isFilled ? 'font-medium text-white' : 'text-white/60'}`}>
+                                  {slot.name}
+                                </p>
+                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SLOT_TYPE_COLORS[slot.slotType] ?? SLOT_TYPE_COLORS.generique}`}>
+                                  {SLOT_TYPE_LABELS[slot.slotType] ?? slot.slotType}
+                                </span>
+                              </div>
+                              {doc && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleViewOrDownload(doc.id, doc.filename, doc.mimeType)}
+                                  className="text-xs text-picoty-red hover:underline mt-0.5 truncate block max-w-full"
+                                >
+                                  {doc.filename} ({formatSize(doc.fileSize)})
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-1 shrink-0">
+                              {isFilled && isAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDelete(doc!.id)}
+                                  className="p-2 text-white/40 hover:text-status-nok transition-colors"
+                                  title="Supprimer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              )}
+                              <input
+                                ref={(el) => { fileRefs.current[slot.id] = el; }}
+                                type="file"
+                                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) handleUploadToSlot(slot.id, file);
+                                  e.target.value = '';
+                                }}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => fileRefs.current[slot.id]?.click()}
+                                disabled={isUploading}
+                                className={`p-2 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg ${
+                                  isFilled
+                                    ? 'text-white/40 hover:text-picoty-red'
+                                    : 'text-picoty-red hover:bg-picoty-red/10'
+                                }`}
+                                title={isFilled ? 'Remplacer' : 'Ajouter'}
+                              >
+                                {isUploading ? (
+                                  <Loader2 className="animate-spin w-4 h-4 text-picoty-red" />
+                                ) : (
+                                  <Upload className="w-5 h-5" />
+                                )}
+                              </button>
+                            </div>
                         </div>
                       );
                     })}
@@ -425,6 +435,7 @@ export function DocumentTreePage() {
                 </>
               )}
             </Card>
+            </DropZone>
           ) : (
             <Card>
               <p className="text-sm text-white/60 text-center py-8">

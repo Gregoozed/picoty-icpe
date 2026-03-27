@@ -326,7 +326,7 @@ export function TestReviewPage() {
         </div>
 
         {/* Decision buttons — sticky bottom */}
-        <div className="sticky bottom-0 bg-[#0f0f0f]/95 backdrop-blur-sm border-t border-white/10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 flex items-center gap-3">
+        <div className="sticky bottom-0 bg-surface-base/95 backdrop-blur-sm border-t border-white/10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-4 flex items-center gap-3">
           <button
             type="button"
             onClick={() => handleDecision('completed_nok')}

@@ -725,14 +725,14 @@ function ConformityEvolutionChart({ data }: { data: EvolutionPoint[] }) {
             {/* Dots — conformity */}
             {conformityPts.map((p, i) => (
               <g key={`c-${i}`}>
-                <circle cx={p.x} cy={p.y} r="1.2" fill="#0f0f0f" />
+                <circle cx={p.x} cy={p.y} r="1.2" fill="#1a1d23" />
                 <circle cx={p.x} cy={p.y} r="0.7" fill="#22C55E" />
               </g>
             ))}
             {/* Dots — completion */}
             {completionPts.map((p, i) => (
               <g key={`p-${i}`}>
-                <circle cx={p.x} cy={p.y} r="1" fill="#0f0f0f" />
+                <circle cx={p.x} cy={p.y} r="1" fill="#1a1d23" />
                 <circle cx={p.x} cy={p.y} r="0.55" fill="#C8102E" />
               </g>
             ))}

@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { Check, X, Eye, Loader2, ChevronLeft, Camera, Paperclip } from 'lucide-react';
 import { Button } from '../../components/ui/ButtonLegacy';
+import { DropZone } from '../../components/ui/DropZone';
 import { DatePicker } from '@/components/ui/date-picker';
 import { PdfViewer } from '../../components/ui/PdfViewer';
 import { api } from '../../lib/api';
@@ -318,32 +319,38 @@ export function QuestionForm({
                           e.target.value = '';
                         }}
                       />
-                      {r.attachment ? (
-                        <div className="relative rounded-lg overflow-hidden">
-                          <img
-                            src={URL.createObjectURL(r.attachment)}
-                            alt="Piece jointe"
-                            className="w-full h-40 object-cover rounded-lg"
-                          />
+                      <DropZone
+                        accept="image/*"
+                        onFile={(file) => setAttachment(q.id, file)}
+                        className="rounded-lg"
+                      >
+                        {r.attachment ? (
+                          <div className="relative rounded-lg overflow-hidden">
+                            <img
+                              src={URL.createObjectURL(r.attachment)}
+                              alt="Piece jointe"
+                              className="w-full h-40 object-cover rounded-lg"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setAttachment(q.id, null)}
+                              className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                            <p className="text-xs text-white/60 mt-1 truncate">{r.attachment.name}</p>
+                          </div>
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => setAttachment(q.id, null)}
-                            className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
+                            onClick={() => fileRefs.current[q.id]?.click()}
+                            className="flex items-center gap-2 text-sm text-white/60 hover:text-picoty-red transition-colors px-3 py-2.5 border border-dashed border-[#2a2a2a] rounded-lg w-full min-h-[44px]"
                           >
-                            <X className="w-4 h-4" />
+                            <Camera className="w-5 h-5 shrink-0" />
+                            Ajouter une photo ou glisser-deposer
                           </button>
-                          <p className="text-xs text-white/60 mt-1 truncate">{r.attachment.name}</p>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => fileRefs.current[q.id]?.click()}
-                          className="flex items-center gap-2 text-sm text-white/60 hover:text-picoty-red transition-colors px-3 py-2.5 border border-dashed border-[#2a2a2a] rounded-lg w-full min-h-[44px]"
-                        >
-                          <Camera className="w-5 h-5 shrink-0" />
-                          Ajouter une photo
-                        </button>
-                      )}
+                        )}
+                      </DropZone>
                     </div>
                   )}
                 </div>

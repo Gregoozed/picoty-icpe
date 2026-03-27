@@ -2,10 +2,10 @@
 
 /* Picoty Design Tokens — Dark Theme */
 @theme {
-  /* Surfaces */
-  --color-surface-base: #0f0f0f;
-  --color-surface-card: #1a1a1a;
-  --color-surface-elevated: #242424;
+  /* Surfaces — dark slate */
+  --color-surface-base: #1a1d23;
+  --color-surface-card: #22262e;
+  --color-surface-elevated: #2c3039;
   --color-accent-green: #c8f06a;
   --color-accent-green-light: #d4f0a0;
   --color-accent-violet: #e8e0f8;
@@ -17,18 +17,18 @@
   --color-picoty-white: #FFFFFF;
 
   /* Grays — remapped for dark mode */
-  --color-picoty-gray-50: #1a1a1a;
-  --color-picoty-gray-100: #2a2a2a;
+  --color-picoty-gray-50: #22262e;
+  --color-picoty-gray-100: #323842;
   --color-picoty-gray-700: #888888;
   --color-picoty-gray-900: #ffffff;
 
   /* Status */
   --color-status-ok: #22C55E;
-  --color-status-ok-light: #0a2e14;
+  --color-status-ok-light: #0f2e18;
   --color-status-nok: #EF4444;
-  --color-status-nok-light: #2e0a0a;
+  --color-status-nok-light: #2e1010;
   --color-status-pending: #F59E0B;
-  --color-status-pending-light: #2e2006;
+  --color-status-pending-light: #2e220c;
 
   /* shadcn/ui semantic tokens */
   --color-background: var(--color-surface-base);
@@ -47,8 +47,8 @@
   --color-accent-foreground: #ffffff;
   --color-destructive: var(--color-status-nok);
   --color-destructive-foreground: #ffffff;
-  --color-border: #2a2a2a;
-  --color-input: #2a2a2a;
+  --color-border: #323842;
+  --color-input: #323842;
   --color-ring: var(--color-picoty-red);
 
   /* Dark card variant (KPIs, metrics, nav) */

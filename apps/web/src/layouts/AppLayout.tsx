@@ -111,7 +111,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                       to={item.to}
                       className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
                         isActive(item.to)
-                          ? 'bg-white text-[#0f0f0f]'
+                          ? 'bg-white text-surface-base'
                           : 'text-[#555] hover:text-white'
                       }`}
                     >
@@ -197,7 +197,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                           to={item.to}
                           className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                             isActive(item.to)
-                              ? 'bg-white text-[#0f0f0f]'
+                              ? 'bg-white text-surface-base'
                               : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
                           }`}
                         >

@@ -15,6 +15,11 @@ const transporter = config.smtp.host
     })
   : null;
 
+async function getUserIdsForSite(siteId: string): Promise<string[]> {
+  const rows = await UserSite.findAll({ where: { siteId }, attributes: ['userId'], raw: true });
+  return rows.map((r) => r.userId);
+}
+
 export const notificationService = {
   /**
    * Create in-app + email notification for a user.
@@ -63,12 +68,12 @@ export const notificationService = {
       const testDef = test.get('testDefinition') as TestDefinition;
       const dueDate = new Date(test.dueDate).toLocaleDateString('fr-FR');
 
-      const userSites = await UserSite.findAll({ where: { siteId: test.siteId } });
+      const userIds = await getUserIdsForSite(test.siteId);
 
-      for (const us of userSites) {
+      for (const userId of userIds) {
         const existing = await Notification.findOne({
           where: {
-            userId: us.userId,
+            userId,
             type: 'test_due_soon',
             relatedId: test.id,
             createdAt: { [Op.gte]: today },
@@ -78,7 +83,7 @@ export const notificationService = {
         if (!existing) {
           const tpl = emailTemplates.testDueSoon(testDef.name, site.name, dueDate);
           await this.createNotification({
-            userId: us.userId,
+            userId,
             type: 'test_due_soon',
             subject: tpl.subject,
             body: tpl.html,
@@ -113,12 +118,12 @@ export const notificationService = {
       const site = test.get('site') as Site;
       const testDef = test.get('testDefinition') as TestDefinition;
 
-      const userSites = await UserSite.findAll({ where: { siteId: test.siteId } });
+      const userIds = await getUserIdsForSite(test.siteId);
 
-      for (const us of userSites) {
+      for (const userId of userIds) {
         const existing = await Notification.findOne({
           where: {
-            userId: us.userId,
+            userId,
             type: 'test_overdue',
             relatedId: test.id,
             createdAt: { [Op.gte]: today },
@@ -128,7 +133,7 @@ export const notificationService = {
         if (!existing) {
           const tpl = emailTemplates.testOverdue(testDef.name, site.name);
           await this.createNotification({
-            userId: us.userId,
+            userId,
             type: 'test_overdue',
             subject: tpl.subject,
             body: tpl.html,
@@ -160,8 +165,7 @@ export const notificationService = {
     const tpl = emailTemplates.testCompleted(testDef.name, site.name, operatorName, isConform);
 
     // Notify all admins assigned to this site + global admins
-    const userSites = await UserSite.findAll({ where: { siteId: assignment.siteId } });
-    const siteUserIds = userSites.map((us) => us.userId);
+    const siteUserIds = await getUserIdsForSite(assignment.siteId);
     const admins = await User.findAll({
       where: {
         [Op.or]: [
@@ -181,6 +185,89 @@ export const notificationService = {
         relatedId: assignmentId,
       });
     }
+  },
+
+  /**
+   * Alert admins when a test is non-conforme.
+   */
+  async notifyTestNonConform(assignmentId: string, operatorName: string, siteName: string): Promise<void> {
+    const [admins, assignment] = await Promise.all([
+      User.findAll({
+        where: { role: { [Op.in]: ['icpe_admin', 'super_admin'] }, isActive: true },
+      }),
+      TestAssignment.findByPk(assignmentId, {
+        include: [{ model: TestDefinition, as: 'testDefinition' }],
+      }),
+    ]);
+    const testName = assignment ? (assignment.get('testDefinition') as TestDefinition).name : 'Test';
+    const tpl = emailTemplates.testNonConform(testName, siteName, operatorName);
+
+    for (const admin of admins) {
+      await this.createNotification({
+        userId: admin.id,
+        type: 'test_non_conform',
+        subject: tpl.subject,
+        body: tpl.html,
+        relatedId: assignmentId,
+      });
+    }
+  },
+
+  /**
+   * Notify site users when admin requests test replay.
+   */
+  async notifyTestReplayRequested(assignmentId: string, reason: string, siteName: string, testName: string): Promise<void> {
+    const assignment = await TestAssignment.findByPk(assignmentId);
+    if (!assignment) return;
+
+    const userIds = await getUserIdsForSite(assignment.siteId);
+    const tpl = emailTemplates.testReplayRequested(testName, siteName, reason);
+
+    for (const userId of userIds) {
+      await this.createNotification({
+        userId,
+        type: 'test_replay_requested',
+        subject: tpl.subject,
+        body: tpl.html,
+        relatedId: assignmentId,
+      });
+    }
+  },
+
+  /**
+   * Send manual reminder to site users for an overdue test (admin action).
+   */
+  async sendManualReminder(assignmentId: string, adminName: string): Promise<number> {
+    const assignment = await TestAssignment.findByPk(assignmentId, {
+      include: [
+        { model: TestDefinition, as: 'testDefinition' },
+        { model: Site, as: 'site' },
+      ],
+    });
+    if (!assignment) return 0;
+
+    const site = assignment.get('site') as Site;
+    const testDef = assignment.get('testDefinition') as TestDefinition;
+    const dueDate = new Date(assignment.dueDate).toLocaleDateString('fr-FR');
+    const tpl = emailTemplates.testReminderManual(testDef.name, site.name, dueDate, adminName);
+
+    const userIds = await getUserIdsForSite(assignment.siteId);
+
+    for (const userId of userIds) {
+      await this.createNotification({
+        userId,
+        type: 'test_reminder_manual',
+        subject: tpl.subject,
+        body: tpl.html,
+        relatedId: assignmentId,
+      });
+    }
+
+    // Send immediately
+    this.sendPendingNotifications().catch(() => {});
+
+    logger.info(`Manual reminder sent for test ${assignmentId} to ${userIds.length} users by ${adminName}`);
+    return userIds.length;
   },
 
   /**

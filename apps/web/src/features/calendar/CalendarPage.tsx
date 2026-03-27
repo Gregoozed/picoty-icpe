@@ -76,31 +76,31 @@ export function CalendarPage() {
     : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 sm:space-y-4">
       {loading ? (
         <div className="flex items-center justify-center py-20">
           <div className="animate-spin w-8 h-8 border-4 border-picoty-red border-t-transparent rounded-full" />
         </div>
       ) : (
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col lg:flex-row gap-2 sm:gap-4">
           {/* Calendar grid — left */}
-          <div className="lg:w-[55%] shrink-0 space-y-4">
+          <div className="lg:w-[55%] shrink-0 space-y-2 sm:space-y-4">
             {/* Month navigation */}
-            <div className="flex items-center justify-between bg-surface-card rounded-[20px] px-4 py-3 border border-white/5">
+            <div className="flex items-center justify-between bg-surface-card rounded-2xl sm:rounded-[20px] px-3 sm:px-4 py-2 sm:py-3 border border-white/5">
               <button
                 type="button"
                 onClick={goToPrev}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
+                className="p-1.5 sm:p-2 min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
               >
-                <ChevronLeft className="w-5 h-5 text-gray-400" />
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
               </button>
-              <span className="font-semibold text-white capitalize">{monthLabel}</span>
+              <span className="font-semibold text-sm sm:text-base text-white capitalize">{monthLabel}</span>
               <button
                 type="button"
                 onClick={goToNext}
-                className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
+                className="p-1.5 sm:p-2 min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
               >
-                <ChevronRight className="w-5 h-5 text-gray-400" />
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />
               </button>
             </div>
 
@@ -113,7 +113,7 @@ export function CalendarPage() {
               />
             )}
 
-            <div className="bg-surface-card rounded-[20px] p-3 sm:p-4 border border-white/5">
+            <div className="bg-surface-card rounded-2xl sm:rounded-[20px] p-2 sm:p-4 border border-white/5">
               <CalendarGrid
                 year={year}
                 month={month}

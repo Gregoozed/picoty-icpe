@@ -11,8 +11,7 @@ export { TestResponse } from './TestResponse.js';
 export { DocumentFolder } from './DocumentFolder.js';
 export { DocumentSlot } from './DocumentSlot.js';
 export { Document } from './Document.js';
-export { UserGroup } from './UserGroup.js';
-export { UserUserGroup } from './UserUserGroup.js';
+export { Entity } from './Entity.js';
 
 import { User } from './User.js';
 import { Site } from './Site.js';
@@ -25,8 +24,7 @@ import { TestResponse } from './TestResponse.js';
 import { DocumentFolder } from './DocumentFolder.js';
 import { DocumentSlot } from './DocumentSlot.js';
 import { Document } from './Document.js';
-import { UserGroup } from './UserGroup.js';
-import { UserUserGroup } from './UserUserGroup.js';
+import { Entity } from './Entity.js';
 
 // ─── Associations ───────────────────────────────────────────────────
 
@@ -83,6 +81,10 @@ Document.belongsTo(DocumentSlot, { foreignKey: 'slotId', as: 'slot' });
 Site.hasMany(Document, { foreignKey: 'siteId', as: 'documents' });
 Document.belongsTo(Site, { foreignKey: 'siteId', as: 'site' });
 
-// User <-> UserGroup (many-to-many via UserUserGroup)
-User.belongsToMany(UserGroup, { through: UserUserGroup, foreignKey: 'userId', otherKey: 'groupId', as: 'groups' });
-UserGroup.belongsToMany(User, { through: UserUserGroup, foreignKey: 'groupId', otherKey: 'userId', as: 'users' });
+// User -> Entity (many-to-one)
+Entity.hasMany(User, { foreignKey: 'entityId', as: 'users' });
+User.belongsTo(Entity, { foreignKey: 'entityId', as: 'entity' });
+
+// Site -> Entity (many-to-one)
+Entity.hasMany(Site, { foreignKey: 'entityId', as: 'sites' });
+Site.belongsTo(Entity, { foreignKey: 'entityId', as: 'entity' });

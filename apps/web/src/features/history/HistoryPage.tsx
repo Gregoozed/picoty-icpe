@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   Calendar, FileText, Loader2, ChevronLeft, ChevronRight, Download,
-  Check, X, User, MapPin, MessageSquare,
+  Check, X, User, MapPin, MessageSquare, RotateCcw,
 } from 'lucide-react';
 import { Card } from '../../components/ui/CardLegacy';
 import { Dropdown } from '../../components/ui/Dropdown';
@@ -10,27 +10,18 @@ import { SiteCombobox } from '../../components/ui/SiteCombobox';
 import { PdfViewer } from '../../components/ui/PdfViewer';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { FrequencyBadge } from '../../components/ui/FrequencyBadge';
+import { Pagination } from '../../components/ui/Pagination';
 import { DatePicker } from '@/components/ui/date-picker';
-import { Button } from '@/components/ui/button';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useAppContext } from '../../layouts/AppLayout';
+import { FREQUENCY_OPTIONS } from '../../types/constants';
 import type { ResponseDetail } from '../../types/tests';
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Tous les statuts', dot: 'bg-picoty-gray-700' },
   { value: 'completed_ok', label: 'Conforme', dot: 'bg-status-ok' },
   { value: 'completed_nok', label: 'Non conforme', dot: 'bg-status-nok' },
-  { value: 'pending_review', label: 'A valider', dot: 'bg-blue-500' },
-  { value: 'pending', label: 'En attente', dot: 'bg-status-pending' },
-  { value: 'overdue', label: 'En retard', dot: 'bg-status-nok' },
-];
-
-const FREQUENCY_OPTIONS = [
-  { value: '', label: 'Toutes periodicites', dot: 'bg-picoty-gray-700' },
-  { value: 'weekly', label: 'Hebdomadaire', dot: 'bg-blue-500' },
-  { value: 'monthly', label: 'Mensuel', dot: 'bg-amber-500' },
-  { value: 'quarterly', label: 'Trimestriel', dot: 'bg-emerald-500' },
-  { value: 'annual', label: 'Annuel', dot: 'bg-purple-500' },
 ];
 
 interface HistoryItem {
@@ -67,6 +58,7 @@ interface SiteOption {
 
 export function HistoryPage() {
   const { isAdmin } = useAppContext();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [page, setPage] = useState(1);
 
   // Filters
@@ -136,7 +128,21 @@ export function HistoryPage() {
   const closeDetail = () => {
     setSelectedTestId(null);
     setDetail(null);
+    // Clear testId from URL if present
+    if (searchParams.has('testId')) {
+      searchParams.delete('testId');
+      setSearchParams(searchParams, { replace: true });
+    }
   };
+
+  // Auto-open test detail from URL query param (e.g. from notification click)
+  useEffect(() => {
+    const testId = searchParams.get('testId');
+    if (testId && testId !== selectedTestId) {
+      openDetail(testId);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   // ─── Detail view ──────────────────────────────────────────────────
   if (selectedTestId) {
@@ -309,6 +315,11 @@ export function HistoryPage() {
           </Card>
         )}
 
+        {/* Replay button (admin only) */}
+        {isAdmin && ['completed_ok', 'completed_nok'].includes(detail.status) && (
+          <ReplayButton testId={detail.id} onDone={() => { closeDetail(); setPage(1); }} />
+        )}
+
         {/* PDF viewer */}
         {pdfPreview && (
           <PdfViewer url={pdfPreview.url} filename={pdfPreview.filename} fetchWithAuth onClose={() => setPdfPreview(null)} />
@@ -420,17 +431,7 @@ export function HistoryPage() {
       )}
 
       {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-            <ChevronLeft className="w-4 h-4" /> Precedent
-          </Button>
-          <span className="text-sm text-muted-foreground px-2">{page} / {totalPages}</span>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>
-            Suivant <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-      )}
+      <Pagination page={page} total={totalPages} onChange={setPage} />
 
       {/* PDF Viewer modal */}
       {pdfPreview && (
@@ -441,6 +442,87 @@ export function HistoryPage() {
 }
 
 // ─── Sub-components ──────────────────────────────────────────────────
+
+function ReplayButton({ testId, onDone }: { testId: string; onDone: () => void }) {
+  const [showModal, setShowModal] = useState(false);
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!reason.trim()) return;
+    setSubmitting(true);
+    try {
+      await api.post(`/tests/${testId}/request-replay`, { reason });
+      setShowModal(false);
+      onDone();
+    } catch {
+      // ignore
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setShowModal(true)}
+        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-500/10 text-blue-400 text-sm font-medium hover:bg-blue-500/20 transition-colors"
+      >
+        <RotateCcw className="w-4 h-4" />
+        Demander un rejeu
+      </button>
+
+      {showModal && (
+        <>
+          <div className="fixed inset-0 bg-black/50 z-50" onClick={() => setShowModal(false)} />
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <div className="bg-surface-card rounded-2xl shadow-xl ring-1 ring-white/10 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+              <div className="px-5 py-4 border-b border-white/10">
+                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-blue-400" />
+                  Demander un rejeu
+                </h3>
+              </div>
+              <div className="px-5 py-4 space-y-3">
+                <p className="text-sm text-white/60">
+                  L'ancien test sera archive et un nouveau test sera cree pour le meme site.
+                </p>
+                <div>
+                  <label className="text-sm text-white/60 block mb-1">Raison du rejeu</label>
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    rows={3}
+                    placeholder="Preciser la raison..."
+                    className="w-full px-3 py-2 bg-surface-elevated border border-white/10 rounded-lg text-sm text-white placeholder:text-white/30 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30 resize-none"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowModal(false)}
+                    className="flex-1 py-2 rounded-lg bg-white/5 text-white/60 text-sm hover:bg-white/10 transition-colors"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSubmit}
+                    disabled={!reason.trim() || submitting}
+                    className="flex-1 py-2 rounded-lg bg-blue-500 text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-50 transition-colors"
+                  >
+                    {submitting ? 'Envoi...' : 'Confirmer'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
 
 function InfoRow({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (

@@ -5,12 +5,13 @@ export interface UserSite {
   id: string;
   name: string;
   region: string | null;
+  dhycaId?: string;
 }
 
-export interface UserGroup {
+export interface UserEntity {
   id: string;
+  name: string;
   slug: string;
-  label: string;
 }
 
 interface User {
@@ -19,7 +20,7 @@ interface User {
   name: string;
   role: 'station_manager' | 'icpe_admin' | 'super_admin';
   sites?: UserSite[];
-  groups?: UserGroup[];
+  entity?: UserEntity | null;
 }
 
 export interface DemoAccount {

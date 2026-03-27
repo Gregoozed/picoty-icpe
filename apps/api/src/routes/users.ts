@@ -1,46 +1,49 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Op } from 'sequelize';
-import { User, Site, UserGroup, UserUserGroup } from '../db/models/index.js';
+import { User, Site, Entity } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { AppError } from '../middleware/error-handler.js';
-import { sequelize } from '../db/index.js';
 
 export const usersRouter = Router();
 
 usersRouter.use(authenticate);
 usersRouter.use(authorize('icpe_admin', 'super_admin'));
 
-// ─── List all available groups ──────────────────────────────────────
-usersRouter.get('/groups', async (_req, res, next) => {
+// ─── List all available entities ─────────────────────────────────────
+usersRouter.get('/entities', async (_req, res, next) => {
   try {
-    const groups = await UserGroup.findAll({
-      order: [['label', 'ASC']],
+    const entities = await Entity.findAll({
+      order: [['name', 'ASC']],
     });
-    res.json({ groups });
+    res.json({ entities });
   } catch (error) {
     next(error);
   }
 });
 
-// ─── List all users with groups ─────────────────────────────────────
+// ─── List all users with entity ──────────────────────────────────────
 usersRouter.get('/', async (req, res, next) => {
   try {
     const search = req.query.search as string | undefined;
+    const entityId = req.query.entityId as string | undefined;
 
     const where: Record<string, unknown> = {};
     if (search) {
       where[Op.or as unknown as string] = [
-        { name: { [Op.iLike]: `%${search}%` } },
-        { email: { [Op.iLike]: `%${search}%` } },
+        { name: { [Op.like]: `%${search}%` } },
+        { email: { [Op.like]: `%${search}%` } },
       ];
+    }
+    if (entityId) {
+      where.entityId = entityId;
     }
 
     const users = await User.findAll({
       where,
-      attributes: ['id', 'email', 'name', 'role', 'isActive', 'lastLogin'],
+      attributes: ['id', 'email', 'name', 'role', 'isActive', 'lastLogin', 'entityId'],
       include: [
-        { model: UserGroup, as: 'groups', attributes: ['id', 'slug', 'label'], through: { attributes: [] } },
+        { model: Entity, as: 'entity', attributes: ['id', 'name', 'slug'] },
         { model: Site, as: 'sites', attributes: ['id', 'name'], through: { attributes: [] } },
       ],
       order: [['name', 'ASC']],
@@ -56,9 +59,9 @@ usersRouter.get('/', async (req, res, next) => {
 usersRouter.get('/:id', async (req, res, next) => {
   try {
     const user = await User.findByPk(req.params.id as string, {
-      attributes: ['id', 'email', 'name', 'role', 'isActive', 'lastLogin', 'createdAt'],
+      attributes: ['id', 'email', 'name', 'role', 'isActive', 'lastLogin', 'createdAt', 'entityId'],
       include: [
-        { model: UserGroup, as: 'groups', attributes: ['id', 'slug', 'label'], through: { attributes: [] } },
+        { model: Entity, as: 'entity', attributes: ['id', 'name', 'slug'] },
         { model: Site, as: 'sites', attributes: ['id', 'name', 'region'], through: { attributes: [] } },
       ],
     });
@@ -70,35 +73,30 @@ usersRouter.get('/:id', async (req, res, next) => {
   }
 });
 
-// ─── Set groups for a user ──────────────────────────────────────────
-const setGroupsSchema = z.object({
-  groupIds: z.array(z.string().uuid()),
+// ─── Set entity for a user ──────────────────────────────────────────
+const setEntitySchema = z.object({
+  entityId: z.string().uuid().nullable(),
 });
 
-usersRouter.put('/:id/groups', async (req, res, next) => {
+usersRouter.put('/:id/entity', async (req, res, next) => {
   try {
     const userId = req.params.id as string;
-    const { groupIds } = setGroupsSchema.parse(req.body);
+    const { entityId } = setEntitySchema.parse(req.body);
 
     const user = await User.findByPk(userId);
     if (!user) throw new AppError(404, 'Utilisateur non trouve');
 
-    await sequelize.transaction(async (tx) => {
-      await UserUserGroup.destroy({ where: { userId }, transaction: tx });
+    if (entityId) {
+      const entity = await Entity.findByPk(entityId);
+      if (!entity) throw new AppError(404, 'Entite non trouvee');
+    }
 
-      if (groupIds.length > 0) {
-        await UserUserGroup.bulkCreate(
-          groupIds.map((groupId) => ({ userId, groupId })),
-          { transaction: tx },
-        );
-      }
-    });
+    await user.update({ entityId });
 
-    // Return updated user with groups
     const updated = await User.findByPk(userId, {
-      attributes: ['id', 'email', 'name', 'role', 'isActive'],
+      attributes: ['id', 'email', 'name', 'role', 'isActive', 'entityId'],
       include: [
-        { model: UserGroup, as: 'groups', attributes: ['id', 'slug', 'label'], through: { attributes: [] } },
+        { model: Entity, as: 'entity', attributes: ['id', 'name', 'slug'] },
       ],
     });
 

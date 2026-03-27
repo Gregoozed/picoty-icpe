@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Search, MapPin, Fuel, ChevronRight, Map, List } from 'lucide-react';
+import { Search, MapPin, Fuel, ChevronRight, Map as MapIcon, List } from 'lucide-react';
 import { CardListSkeleton } from '../../components/ui/PageSkeletons';
 import { SitesMapPage } from './SitesMapPage';
 import { api } from '../../lib/api';
@@ -10,6 +10,7 @@ import type { Site } from '../../types/sites';
 export function SitesPage() {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'list' | 'map'>('list');
+  const [entityFilter, setEntityFilter] = useState<string | null>(null);
 
   const { data: sitesData, isLoading: loading } = useQuery({
     queryKey: ['sites'],
@@ -18,13 +19,26 @@ export function SitesPage() {
   });
   const sites: Site[] = sitesData?.sites ?? [];
 
-  const filtered = search
-    ? sites.filter((s) =>
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        (s.region ?? '').toLowerCase().includes(search.toLowerCase()) ||
-        (s.address ?? '').toLowerCase().includes(search.toLowerCase())
-      )
-    : sites;
+  // Unique entities for filter chips
+  const entities = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const s of sites) {
+      if (s.entity) map.set(s.entity.id, s.entity.name);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [sites]);
+
+  const filtered = sites.filter((s) => {
+    if (entityFilter && s.entity?.id !== entityFilter) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      return s.name.toLowerCase().includes(q) ||
+        (s.region ?? '').toLowerCase().includes(q) ||
+        (s.address ?? '').toLowerCase().includes(q) ||
+        (s.entity?.name ?? '').toLowerCase().includes(q);
+    }
+    return true;
+  });
 
   if (loading) {
     return (
@@ -57,7 +71,7 @@ export function SitesPage() {
               className={`p-1.5 rounded-md transition-colors ${view === 'map' ? 'bg-white/10 text-white' : 'text-white/40 hover:text-white/60'}`}
               title="Vue carte"
             >
-              <Map className="w-4 h-4" />
+              <MapIcon className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -67,19 +81,43 @@ export function SitesPage() {
         <SitesMapPage />
       ) : (
         <>
-          {/* Search */}
-          {sites.length > 5 && (
-            <div className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un site, une region..."
-                className="w-full pl-10 pr-4 py-2.5 bg-surface-card border border-white/10 rounded-xl text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30"
-              />
-            </div>
-          )}
+          {/* Search + entity filter */}
+          <div className="flex flex-col gap-2">
+            {sites.length > 5 && (
+              <div className="relative">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher un site, une region..."
+                  className="w-full pl-10 pr-4 py-2.5 bg-surface-card border border-white/10 rounded-xl text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30"
+                />
+              </div>
+            )}
+            {entities.length > 1 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <MapPin className="w-3.5 h-3.5 text-white/30" />
+                <button
+                  type="button"
+                  onClick={() => setEntityFilter(null)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${!entityFilter ? 'bg-picoty-red text-white' : 'bg-white/5 text-white/50 hover:text-white/70'}`}
+                >
+                  Toutes
+                </button>
+                {entities.map(([id, name]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setEntityFilter(entityFilter === id ? null : id)}
+                    className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${entityFilter === id ? 'bg-picoty-red text-white' : 'bg-white/5 text-white/50 hover:text-white/70'}`}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
           {filtered.length === 0 ? (
             <p className="text-sm text-white/60 text-center py-8">
@@ -104,6 +142,11 @@ export function SitesPage() {
                       )}
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
+                      {site.entity && (
+                        <span className="text-[10px] font-medium text-cyan-400/70 bg-cyan-400/10 px-2 py-0.5 rounded-full">
+                          {site.entity.name}
+                        </span>
+                      )}
                       {site.region && (
                         <span className="text-[10px] font-medium text-white/40 bg-white/5 px-2 py-0.5 rounded-full">
                           {site.region}

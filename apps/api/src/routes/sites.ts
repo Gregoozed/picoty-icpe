@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { Site, Equipment, TestAssignment, TestDefinition, UserSite, User } from '../db/models/index.js';
+import { Site, Equipment, TestAssignment, TestDefinition, UserSite, User, Entity } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { requireSiteAccess } from '../middleware/require-site-access.js';
 import { dhycaSyncService } from '../services/dhyca-sync.js';
@@ -26,6 +26,7 @@ sitesRouter.get('/', async (req, res, next) => {
 
     const sites = await Site.findAll({
       where,
+      include: [{ model: Entity, as: 'entity', attributes: ['id', 'name', 'slug'] }],
       order: [['name', 'ASC']],
     });
 

@@ -1,13 +1,12 @@
 import { useState, useEffect } from 'react';
-import { X, MapPin, Loader2 } from 'lucide-react';
-import { GroupBadge } from '../../components/ui/GroupBadge';
+import { X, MapPin, Building2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { ROLE_LABELS } from '../../types/constants';
 
-interface GroupOption {
+interface EntityOption {
   id: string;
+  name: string;
   slug: string;
-  label: string;
 }
 
 interface UserDetailPanelProps {
@@ -18,46 +17,36 @@ interface UserDetailPanelProps {
     role: string;
     isActive: boolean;
     lastLogin: string | null;
-    groups: GroupOption[];
+    entityId: string | null;
+    entity: EntityOption | null;
     sites: { id: string; name: string }[];
   };
+  entities: EntityOption[];
   onClose: () => void;
-  onGroupsUpdated: () => void;
+  onUpdated: () => void;
 }
 
-export function UserDetailPanel({ user, onClose, onGroupsUpdated }: UserDetailPanelProps) {
-  const [allGroups, setAllGroups] = useState<GroupOption[]>([]);
-  const [selectedGroupIds, setSelectedGroupIds] = useState<Set<string>>(
-    new Set(user.groups.map((g) => g.id)),
-  );
+export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDetailPanelProps) {
+  const [selectedEntityId, setSelectedEntityId] = useState<string | null>(user.entityId);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
-    api.get('/users/groups').then(({ data }) => setAllGroups(data.groups)).catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    setSelectedGroupIds(new Set(user.groups.map((g) => g.id)));
+    setSelectedEntityId(user.entityId);
     setDirty(false);
   }, [user.id]);
 
-  const toggleGroup = (groupId: string) => {
-    setSelectedGroupIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(groupId)) next.delete(groupId);
-      else next.add(groupId);
-      return next;
-    });
+  const handleEntityChange = (entityId: string) => {
+    setSelectedEntityId(entityId || null);
     setDirty(true);
   };
 
   const handleSave = async () => {
     setSaving(true);
     try {
-      await api.put(`/users/${user.id}/groups`, { groupIds: Array.from(selectedGroupIds) });
+      await api.put(`/users/${user.id}/entity`, { entityId: selectedEntityId });
       setDirty(false);
-      onGroupsUpdated();
+      onUpdated();
     } catch {
       // ignore
     } finally {
@@ -115,36 +104,22 @@ export function UserDetailPanel({ user, onClose, onGroupsUpdated }: UserDetailPa
             </div>
           </section>
 
-          {/* Groups */}
+          {/* Entity */}
           <section className="space-y-3">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Groupes</h3>
-            {allGroups.length === 0 ? (
-              <div className="flex items-center justify-center py-4">
-                <Loader2 className="animate-spin w-5 h-5 text-picoty-red" />
-              </div>
-            ) : (
-              <div className="space-y-1.5">
-                {allGroups.map((group) => {
-                  const checked = selectedGroupIds.has(group.id);
-                  return (
-                    <label
-                      key={group.id}
-                      className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition-colors ${
-                        checked ? 'bg-picoty-red/5' : 'hover:bg-white/5'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleGroup(group.id)}
-                        className="w-4 h-4 rounded border-[#2a2a2a] text-picoty-red focus:ring-picoty-red/30"
-                      />
-                      <GroupBadge slug={group.slug} label={group.label} />
-                    </label>
-                  );
-                })}
-              </div>
-            )}
+            <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
+              <Building2 className="w-3.5 h-3.5" />
+              Entite
+            </h3>
+            <select
+              value={selectedEntityId ?? ''}
+              onChange={(e) => handleEntityChange(e.target.value)}
+              className="w-full px-3 py-2.5 rounded-lg bg-surface-elevated border border-white/10 text-sm text-white focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30"
+            >
+              <option value="">Aucune entite</option>
+              {entities.map((e) => (
+                <option key={e.id} value={e.id}>{e.name}</option>
+              ))}
+            </select>
           </section>
 
           {/* Sites */}
@@ -174,7 +149,7 @@ export function UserDetailPanel({ user, onClose, onGroupsUpdated }: UserDetailPa
               disabled={saving}
               className="w-full py-2.5 rounded-xl bg-picoty-red text-white font-medium text-sm hover:bg-picoty-red/90 disabled:opacity-50 transition-colors"
             >
-              {saving ? 'Enregistrement...' : 'Enregistrer les groupes'}
+              {saving ? 'Enregistrement...' : "Enregistrer l'entite"}
             </button>
           </div>
         )}

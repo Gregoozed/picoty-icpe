@@ -13,12 +13,14 @@ export interface DocumentAttributes {
   storagePath: string;
   uploadedBy: string | null;
   testAssignmentId: string | null;
+  expiresAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type DocumentCreationAttributes = Omit<DocumentAttributes, 'id' | 'createdAt' | 'updatedAt'> & {
+export type DocumentCreationAttributes = Omit<DocumentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'expiresAt'> & {
   id?: string;
+  expiresAt?: Date | null;
 };
 
 export class Document extends Model<DocumentAttributes, DocumentCreationAttributes> implements DocumentAttributes {
@@ -33,6 +35,7 @@ export class Document extends Model<DocumentAttributes, DocumentCreationAttribut
   declare storagePath: string;
   declare uploadedBy: string | null;
   declare testAssignmentId: string | null;
+  declare expiresAt: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -82,6 +85,10 @@ Document.init(
     },
     testAssignmentId: {
       type: DataTypes.UUID,
+      allowNull: true,
+    },
+    expiresAt: {
+      type: DataTypes.DATE,
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

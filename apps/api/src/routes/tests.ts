@@ -29,6 +29,7 @@ testsRouter.get('/my-tests', async (req, res, next) => {
 
     const where: Record<string, unknown> = {
       status: { [Op.in]: ['pending', 'overdue'] },
+      archivedAt: { [Op.is]: null },
     };
     if (siteIds) {
       where.siteId = { [Op.in]: siteIds };
@@ -133,17 +134,27 @@ testsRouter.post('/:id/complete', async (req, res, next) => {
     await TestResponse.bulkCreate(testResponses);
 
     await assignment.update({
-      status: 'pending_review',
+      status: allConform ? 'completed_ok' : 'completed_nok',
       completedAt: new Date(),
       completedBy: req.user!.userId,
       controlDate,
       isConform: allConform,
       comment: comment ?? null,
+      reviewedAt: new Date(),
     });
 
-    // Notify admins that a test is ready for review
+    // Notify admins of completion
     const operator = await User.findByPk(req.user!.userId);
     notificationService.notifyTestCompleted(id, operator?.name ?? 'Inconnu', allConform).catch(() => {});
+
+    // Alert admins if test is non-conforme
+    if (!allConform) {
+      const site = await Site.findByPk(assignment.siteId, { attributes: ['name'] });
+      notificationService.notifyTestNonConform(id, operator?.name ?? 'Inconnu', site?.name ?? '').catch(() => {});
+    }
+
+    // Generate PDF report immediately (no admin review step)
+    generateTestReport(id as string).catch(() => {});
 
     // Reload with responses
     const updated = await TestAssignment.findByPk(id, {
@@ -290,6 +301,79 @@ testsRouter.post('/:id/review', authorize('icpe_admin', 'super_admin'), async (r
   }
 });
 
+// ─── Admin: request test replay ──────────────────────────────────────
+const replaySchema = z.object({
+  reason: z.string().min(1, 'La raison est requise'),
+});
+
+testsRouter.post('/:id/request-replay', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const id = req.params.id as string;
+    const { reason } = replaySchema.parse(req.body);
+
+    const assignment = await TestAssignment.findByPk(id, {
+      include: [
+        { model: TestDefinition, as: 'testDefinition' },
+        { model: Site, as: 'site', attributes: ['id', 'name'] },
+      ],
+    });
+    if (!assignment) throw new AppError(404, 'Test non trouve');
+
+    if (!['completed_ok', 'completed_nok'].includes(assignment.status)) {
+      throw new AppError(400, 'Seuls les tests termines peuvent etre rejoues');
+    }
+
+    // Archive the old test
+    await assignment.update({
+      archivedAt: new Date(),
+      archivedReason: reason,
+    });
+
+    // Create a new pending test assignment
+    const newAssignment = await TestAssignment.create({
+      siteId: assignment.siteId,
+      testDefinitionId: assignment.testDefinitionId,
+      periodStart: assignment.periodStart,
+      periodEnd: assignment.periodEnd,
+      dueDate: assignment.periodEnd,
+      status: 'pending',
+      replayOfId: assignment.id,
+    });
+
+    // Notify site users
+    const site = assignment.get('site') as Site;
+    const testDef = assignment.get('testDefinition') as TestDefinition;
+    notificationService.notifyTestReplayRequested(
+      newAssignment.id, reason, site.name, testDef.name,
+    ).catch(() => {});
+
+    res.json({ ok: true, newTestId: newAssignment.id });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: send manual reminder for an overdue test ─────────────────
+testsRouter.post('/:id/send-reminder', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const id = req.params.id as string;
+    const assignment = await TestAssignment.findByPk(id);
+    if (!assignment) throw new AppError(404, 'Test non trouve');
+
+    if (assignment.status !== 'overdue') {
+      throw new AppError(400, 'Seuls les tests en retard peuvent recevoir un rappel');
+    }
+
+    const admin = await User.findByPk(req.user!.userId);
+    const adminName = admin?.name ?? 'Admin';
+    const count = await notificationService.sendManualReminder(id, adminName);
+
+    res.json({ ok: true, notifiedCount: count });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ─── Admin: list test definitions with questions ────────────────────
 testsRouter.get('/definitions', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
   try {
@@ -343,6 +427,61 @@ testsRouter.put('/definitions/:id/questions', authorize('icpe_admin', 'super_adm
   }
 });
 
+// ─── Pending / upcoming tests endpoint ─────────────────────────────
+testsRouter.get('/pending', async (req, res, next) => {
+  try {
+    const { userId, role } = req.user!;
+    const { siteId, frequency, entityId, dateFrom, dateTo } = req.query;
+    const page = Math.max(1, Number(req.query.page) || 1);
+    const limit = Math.min(50, Number(req.query.limit) || 20);
+
+    const where: Record<string, unknown> = {
+      status: { [Op.in]: ['pending', 'overdue'] },
+      archivedAt: { [Op.is]: null },
+    };
+
+    // Role-based filtering
+    if (role === 'station_manager') {
+      const userSites = await UserSite.findAll({ where: { userId }, attributes: ['siteId'] });
+      const userSiteIds = userSites.map((us) => us.siteId);
+      where.siteId = siteId ? (userSiteIds.includes(siteId as string) ? siteId : { [Op.in]: [] }) : { [Op.in]: userSiteIds };
+    } else if (siteId) {
+      where.siteId = siteId;
+    }
+
+    if (dateFrom || dateTo) {
+      const dateFilter: Record<string, Date> = {};
+      if (dateFrom) dateFilter[Op.gte as unknown as string] = new Date(dateFrom as string);
+      if (dateTo) dateFilter[Op.lte as unknown as string] = new Date(dateTo as string);
+      where.dueDate = dateFilter;
+    }
+
+    const testDefWhere: Record<string, unknown> = {};
+    if (frequency) testDefWhere.frequency = frequency;
+
+    const siteWhere: Record<string, unknown> = {};
+    if (entityId) siteWhere.entityId = entityId;
+
+    const { rows: tests, count: total } = await TestAssignment.findAndCountAll({
+      where,
+      include: [
+        { model: TestDefinition, as: 'testDefinition', attributes: ['name', 'frequency'], where: Object.keys(testDefWhere).length > 0 ? testDefWhere : undefined },
+        { model: Site, as: 'site', attributes: ['id', 'name', 'region'], where: Object.keys(siteWhere).length > 0 ? siteWhere : undefined },
+      ],
+      order: [['dueDate', 'ASC']],
+      offset: (page - 1) * limit,
+      limit,
+    });
+
+    res.json({
+      tests,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ─── History endpoint ────────────────────────────────────────────────
 testsRouter.get('/history', async (req, res, next) => {
   try {
@@ -351,9 +490,11 @@ testsRouter.get('/history', async (req, res, next) => {
     const page = Math.max(1, Number(req.query.page) || 1);
     const limit = Math.min(50, Number(req.query.limit) || 20);
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = {
+      archivedAt: { [Op.is]: null }, // Exclude archived tests
+    };
 
-    // Only show validated tests (reviewed by admin) — exclude pending, overdue, pending_review
+    // Only show completed tests — exclude pending, overdue
     if (status) {
       where.status = status;
     } else {

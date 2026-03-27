@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User, Site, UserSite, UserGroup } from '../db/models/index.js';
+import { User, Site, UserSite, Entity } from '../db/models/index.js';
 import { config } from '../lib/config.js';
 import { AppError } from '../middleware/error-handler.js';
 import { authenticate } from '../middleware/auth.js';
@@ -171,19 +171,18 @@ authRouter.post('/change-password', authenticate, async (req, res, next) => {
 authRouter.get('/me', authenticate, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.user!.userId, {
-      attributes: ['id', 'email', 'name', 'role'],
+      attributes: ['id', 'email', 'name', 'role', 'entityId'],
       include: [
         {
           model: Site,
           as: 'sites',
-          attributes: ['id', 'name', 'region'],
+          attributes: ['id', 'name', 'region', 'dhycaId'],
           through: { attributes: [] },
         },
         {
-          model: UserGroup,
-          as: 'groups',
-          attributes: ['id', 'slug', 'label'],
-          through: { attributes: [] },
+          model: Entity,
+          as: 'entity',
+          attributes: ['id', 'name', 'slug'],
         },
       ],
     });

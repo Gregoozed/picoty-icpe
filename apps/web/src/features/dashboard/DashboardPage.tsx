@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Clock, ClipboardList, FolderOpen, Calendar, ArrowRight, ChevronRight, CheckCircle2, AlertTriangle, BarChart3, Search } from 'lucide-react';
+import { Clock, FolderOpen, Calendar, ArrowRight, ChevronRight, CheckCircle2, AlertTriangle, BarChart3, Search, MapPin } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { api } from '../../lib/api';
@@ -16,12 +16,6 @@ interface TestAssignment {
   site: { id: string; name: string };
 }
 
-interface TestDefinitionItem {
-  id: string;
-  name: string;
-  frequency: string;
-}
-
 interface SiteItem {
   id: string;
   name: string;
@@ -34,10 +28,11 @@ interface SiteItem {
 interface DashboardPageProps {
   userName: string;
   userRole: string;
-  userSites: { id: string; name: string; region: string | null }[];
+  userSites: { id: string; name: string; region: string | null; dhycaId?: string }[];
+  userEntity?: { id: string; name: string; slug: string } | null;
 }
 
-export function DashboardPage({ userName, userRole, userSites }: DashboardPageProps) {
+export function DashboardPage({ userName, userRole, userSites, userEntity }: DashboardPageProps) {
   const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
 
   return (
@@ -46,7 +41,7 @@ export function DashboardPage({ userName, userRole, userSites }: DashboardPagePr
         Bonjour, {userName} !
       </h1>
 
-      {isAdmin ? <AdminDashboard /> : <UserDashboard userSites={userSites} />}
+      {isAdmin ? <AdminDashboard /> : <UserDashboard userSites={userSites} userEntity={userEntity} />}
     </div>
   );
 }
@@ -62,14 +57,7 @@ function AdminDashboard() {
   const kpis = dashboardData?.kpis ?? null;
   const sites: SiteItem[] = dashboardData?.sites ?? [];
 
-  const { data: defsData, isLoading: loadingDefs } = useQuery({
-    queryKey: ['test-definitions'],
-    queryFn: () => api.get('/tests/definitions').then(r => r.data),
-    staleTime: 10 * 60_000, // 10 min
-  });
-  const definitions: TestDefinitionItem[] = defsData?.definitions ?? [];
-
-  const loading = loadingDashboard || loadingDefs;
+  const loading = loadingDashboard;
 
   if (loading) {
     return <DashboardSkeleton />;
@@ -82,7 +70,7 @@ function AdminDashboard() {
     <>
       {/* KPI row — dark metric cards */}
       {kpis && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           <div className="bg-surface-card rounded-[20px] p-5 text-center">
             <p className="text-4xl font-bold text-picoty-red">{kpis.totalSites}</p>
             <p className="text-xs text-white/60 mt-1">Sites</p>
@@ -94,69 +82,44 @@ function AdminDashboard() {
             <p className="text-xs text-white/60 mt-1">Conformite</p>
           </div>
           <div className="bg-surface-card rounded-[20px] p-5 text-center">
-            <p className="text-4xl font-bold text-status-nok">{kpis.overdueCount}</p>
+            <p className="text-4xl font-bold text-status-ok">{kpis.completedCount ?? 0}</p>
+            <p className="text-xs text-white/60 mt-1">Tests faits</p>
+          </div>
+          <div className="bg-surface-card rounded-[20px] p-5 text-center">
+            <p className="text-4xl font-bold text-status-pending">{kpis.overdueCount}</p>
             <p className="text-xs text-white/60 mt-1">En retard</p>
           </div>
           <div className="bg-surface-card rounded-[20px] p-5 text-center">
-            <p className="text-4xl font-bold text-status-pending">{kpis.nonConformCount}</p>
+            <p className="text-4xl font-bold text-status-nok">{kpis.nonConformCount}</p>
             <p className="text-xs text-white/60 mt-1">Non conformes</p>
           </div>
         </div>
       )}
 
-      {/* 2-column layout like Mytasky */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* LEFT: Situation globale — dark card */}
-        <div className="bg-surface-card rounded-[20px] p-5 space-y-4">
-          <h2 className="font-semibold text-white">Situation globale</h2>
+      {/* Situation globale — dark card */}
+      <div className="bg-surface-card rounded-[20px] p-5 space-y-4">
+        <h2 className="font-semibold text-white">Situation globale</h2>
 
+        <div className="flex flex-wrap gap-3">
           {totalOverdue > 0 && (
-            <div className="flex items-center gap-3 bg-status-nok/10 rounded-xl px-4 py-3">
+            <div className="flex items-center gap-3 bg-status-nok/10 rounded-xl px-4 py-3 flex-1 min-w-[200px]">
               <AlertTriangle className="w-5 h-5 text-status-nok shrink-0" />
               <span className="text-status-nok font-semibold text-sm">{totalOverdue} tests en retard</span>
             </div>
           )}
 
-          <div className="flex items-center gap-3 bg-status-pending/10 rounded-xl px-4 py-3">
+          <div className="flex items-center gap-3 bg-status-pending/10 rounded-xl px-4 py-3 flex-1 min-w-[200px]">
             <Clock className="w-5 h-5 text-status-pending shrink-0" />
             <span className="text-status-pending font-semibold text-sm">{totalPending} tests en attente</span>
           </div>
-
-          {kpis && (
-            <div className="flex items-center gap-4 pt-2">
-              <DonutChart pct={kpis.conformityRate} />
-              <p className="text-sm text-white/60">Taux de conformite global</p>
-            </div>
-          )}
         </div>
 
-        {/* RIGHT: Tasks list — dark card */}
-        <div className="bg-surface-card rounded-[20px] text-white overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4">
-            <div className="flex items-center gap-3">
-              <h2 className="font-semibold text-white">Bibliotheque de taches</h2>
-              <Badge variant="secondary" className="bg-white/10 text-white/60 text-[10px]">
-                {definitions.length}
-              </Badge>
-            </div>
-            <Link to="/conformity" className="text-sm font-medium text-picoty-red hover:underline">Tout voir</Link>
+        {kpis && (
+          <div className="flex items-center gap-4 pt-2">
+            <DonutChart pct={kpis.conformityRate} />
+            <p className="text-sm text-white/60">Taux de conformite global</p>
           </div>
-          <Separator className="bg-white/10" />
-          <div className="divide-y divide-white/10">
-            {definitions.slice(0, 5).map((def) => (
-              <div key={def.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-white/5 transition-colors">
-                <div className="w-8 h-8 rounded-lg bg-picoty-red/10 flex items-center justify-center shrink-0">
-                  <ClipboardList className="w-4 h-4 text-picoty-red" />
-                </div>
-                <span className="text-sm text-white font-medium truncate flex-1">{def.name}</span>
-                <ChevronRight className="w-4 h-4 text-white/40" />
-              </div>
-            ))}
-            {definitions.length === 0 && (
-              <p className="text-sm text-white/60 text-center py-8">Aucune tache configuree</p>
-            )}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Shortcuts row */}
@@ -189,10 +152,11 @@ function AdminDashboard() {
 // ─── User (station manager) dashboard ─────────────────────────────────
 
 interface UserDashboardProps {
-  userSites: { id: string; name: string; region: string | null }[];
+  userSites: { id: string; name: string; region: string | null; dhycaId?: string }[];
+  userEntity?: { id: string; name: string; slug: string } | null;
 }
 
-function UserDashboard({ userSites }: UserDashboardProps) {
+function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
   const { data: testsData, isLoading: loading } = useQuery({
     queryKey: ['my-tests'],
     queryFn: () => api.get('/tests/my-tests').then(r => r.data),
@@ -219,6 +183,21 @@ function UserDashboard({ userSites }: UserDashboardProps) {
 
   return (
     <>
+      {/* Site & entity info */}
+      <div className="flex items-center gap-2 text-sm text-white/50 flex-wrap">
+        {userSites.map((site, i) => (
+          <span key={site.id} className="flex items-center gap-1.5">
+            {i > 0 && <span className="text-white/20">|</span>}
+            <MapPin className="w-3.5 h-3.5 text-picoty-red" />
+            <span className="text-white font-medium">{site.name}</span>
+            {site.dhycaId && <span>N° {site.dhycaId}</span>}
+          </span>
+        ))}
+        {userEntity && (
+          <span className="text-white/30">· {userEntity.name}</span>
+        )}
+      </div>
+
       {/* CTA: next test — accent card */}
       {nextTest && (
         <Link

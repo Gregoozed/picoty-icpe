@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useNotifications } from '../hooks/useNotifications';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ function timeAgo(dateStr: string): string {
 }
 
 export function NotificationBell() {
+  const navigate = useNavigate();
   const { unreadCount, notifications, loading, fetchNotifications, markAsRead, markAllAsRead } = useNotifications();
   const [open, setOpen] = useState(false);
 
@@ -81,10 +83,16 @@ export function NotificationBell() {
               <div key={n.id}>
                 <button
                   type="button"
-                  onClick={() => { if (!n.isRead) markAsRead(n.id); }}
+                  onClick={() => {
+                    if (!n.isRead) markAsRead(n.id);
+                    if (n.relatedId) {
+                      setOpen(false);
+                      navigate(`/history?testId=${n.relatedId}`);
+                    }
+                  }}
                   className={`w-full text-left px-4 py-3.5 transition-colors hover:bg-white/5 ${
                     n.isRead ? '' : 'bg-picoty-red/5'
-                  }`}
+                  } ${n.relatedId ? 'cursor-pointer' : ''}`}
                 >
                   <div className="flex items-start gap-3">
                     <span className={`w-2 h-2 rounded-full shrink-0 mt-1.5 transition-colors ${

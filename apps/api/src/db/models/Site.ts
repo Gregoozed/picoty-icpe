@@ -12,16 +12,18 @@ export interface SiteAttributes {
   operatingMode: 'standard' | '24h';
   energyTypes: string[];
   applicableRubriques: string[];
+  entityId: string | null;
   lastDhycaSync: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type SiteCreationAttributes = Omit<SiteAttributes, 'id' | 'createdAt' | 'updatedAt' | 'lastDhycaSync' | 'latitude' | 'longitude'> & {
+export type SiteCreationAttributes = Omit<SiteAttributes, 'id' | 'createdAt' | 'updatedAt' | 'lastDhycaSync' | 'latitude' | 'longitude' | 'entityId'> & {
   id?: string;
   lastDhycaSync?: Date | null;
   latitude?: number | null;
   longitude?: number | null;
+  entityId?: string | null;
 };
 
 export class Site extends Model<SiteAttributes, SiteCreationAttributes> implements SiteAttributes {
@@ -35,6 +37,7 @@ export class Site extends Model<SiteAttributes, SiteCreationAttributes> implemen
   declare operatingMode: 'standard' | '24h';
   declare energyTypes: string[];
   declare applicableRubriques: string[];
+  declare entityId: string | null;
   declare lastDhycaSync: Date | null;
   declare createdAt: Date;
   declare updatedAt: Date;
@@ -84,6 +87,10 @@ Site.init(
     applicableRubriques: {
       type: DataTypes.JSON,
       allowNull: false,
+    },
+    entityId: {
+      type: DataTypes.UUID,
+      allowNull: true,
     },
     lastDhycaSync: {
       type: DataTypes.DATE,

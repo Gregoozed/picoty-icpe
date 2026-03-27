@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react';
 // Lazy-loaded pages — each chunk is loaded on first navigation
 const DashboardPage = lazy(() => import('./features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
 const MyTestsPage = lazy(() => import('./features/tests/MyTestsPage').then(m => ({ default: m.MyTestsPage })));
+const PendingTestsPage = lazy(() => import('./features/tests/PendingTestsPage').then(m => ({ default: m.PendingTestsPage })));
 const SitesPage = lazy(() => import('./features/sites/SitesPage').then(m => ({ default: m.SitesPage })));
 const SiteDetailPage = lazy(() => import('./features/sites/SiteDetailPage').then(m => ({ default: m.SiteDetailPage })));
 const CalendarPage = lazy(() => import('./features/calendar/CalendarPage').then(m => ({ default: m.CalendarPage })));
@@ -49,9 +50,10 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route element={<AppLayout userName={user.name} userRole={user.role} userSites={userSites} onLogout={logout} />}>
-          <Route path="/" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><DashboardPage userName={user.name} userRole={user.role} userSites={userSites} /></Suspense></ErrorBoundary>} />
+          <Route path="/" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><DashboardPage userName={user.name} userRole={user.role} userSites={userSites} userEntity={user.entity} /></Suspense></ErrorBoundary>} />
           <Route path="/tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><MyTestsPage /></Suspense></ErrorBoundary>} />
           <Route path="/calendar" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><CalendarPage /></Suspense></ErrorBoundary>} />
+          <Route path="/pending-tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><PendingTestsPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/sites" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SitesPage /></Suspense></ErrorBoundary>} />}
           <Route path="/sites/:id" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SiteDetailPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/admin/users" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><UsersPage /></Suspense></ErrorBoundary>} />}

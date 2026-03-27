@@ -117,18 +117,23 @@ documentsRouter.get('/tree/:siteId', requireSiteAccess(), async (req, res, next)
     const { siteId } = req.params;
     await ensureIcpeStructure(siteId);
 
-    const folders = await DocumentFolder.findAll({
-      where: { siteId },
-      include: [
-        {
-          model: DocumentSlot,
-          as: 'slots',
-          attributes: ['id'],
-          include: [{ model: Document, as: 'documents', attributes: ['id'] }],
-        },
-      ],
-      order: [['orderIndex', 'ASC'], ['name', 'ASC']],
-    });
+    const [site, folders] = await Promise.all([
+      Site.findByPk(siteId, {
+        attributes: ['id', 'energyTypes', 'applicableRubriques'],
+      }),
+      DocumentFolder.findAll({
+        where: { siteId },
+        include: [
+          {
+            model: DocumentSlot,
+            as: 'slots',
+            attributes: ['id'],
+            include: [{ model: Document, as: 'documents', attributes: ['id'] }],
+          },
+        ],
+        order: [['orderIndex', 'ASC'], ['name', 'ASC']],
+      }),
+    ]);
 
     // Build tree with slot counts
     const folderMap = new Map<string, any>();
@@ -174,7 +179,10 @@ documentsRouter.get('/tree/:siteId', requireSiteAccess(), async (req, res, next)
       sumSlots(root);
     }
 
-    res.json({ folders: tree });
+    res.json({
+      folders: tree,
+      site: site ? { energyTypes: site.energyTypes, applicableRubriques: site.applicableRubriques } : null,
+    });
   } catch (error) {
     next(error);
   }
@@ -192,7 +200,7 @@ documentsRouter.get('/folder/:folderId/slots', async (req, res, next) => {
       include: [{
         model: Document,
         as: 'documents',
-        attributes: ['id', 'name', 'filename', 'mimeType', 'fileSize', 'createdAt'],
+        attributes: ['id', 'name', 'filename', 'mimeType', 'fileSize', 'expiresAt', 'createdAt'],
       }],
       order: [['orderIndex', 'ASC']],
     });
@@ -219,6 +227,11 @@ documentsRouter.post('/slots/:slotId/upload', upload.single('file'), async (req,
     const folder = (slot as any).folder;
     const relativePath = path.relative(path.resolve('uploads'), file.path);
 
+    // Accept expiresAt for VP slots
+    const expiresAt = slot.slotType === 'vp' && req.body.expiresAt
+      ? new Date(req.body.expiresAt)
+      : null;
+
     const doc = await Document.create({
       folderId: folder.id as string,
       slotId,
@@ -230,6 +243,7 @@ documentsRouter.post('/slots/:slotId/upload', upload.single('file'), async (req,
       storagePath: relativePath,
       uploadedBy: req.user!.userId,
       testAssignmentId: null,
+      expiresAt,
     });
 
     res.status(201).json({ document: doc });

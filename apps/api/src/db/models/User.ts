@@ -11,6 +11,7 @@ export interface UserAttributes {
   notificationPrefs: Record<string, unknown> | null;
   isActive: boolean;
   lastLogin: Date | null;
+  entityId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +32,7 @@ export class User extends Model<UserAttributes, UserCreationAttributes> implemen
   declare notificationPrefs: Record<string, unknown> | null;
   declare isActive: boolean;
   declare lastLogin: Date | null;
+  declare entityId: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 }
@@ -76,6 +78,10 @@ User.init(
     },
     lastLogin: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    entityId: {
+      type: DataTypes.UUID,
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

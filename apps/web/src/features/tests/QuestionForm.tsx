@@ -20,6 +20,7 @@ interface QuestionFormProps {
   questions: Question[];
   periodStart: string;
   periodEnd: string;
+  frequency: string;
   procedure: string | null;
   onComplete: () => void;
   onClose: () => void;
@@ -34,7 +35,7 @@ interface ResponseState {
 }
 
 export function QuestionForm({
-  testId, testName, siteName, questions, periodStart, periodEnd, procedure, onComplete, onClose,
+  testId, testName, siteName, questions, periodStart, periodEnd, frequency, procedure, onComplete, onClose,
 }: QuestionFormProps) {
   const sorted = [...questions].sort((a, b) => a.orderIndex - b.orderIndex);
 
@@ -374,6 +375,9 @@ export function QuestionForm({
                 minDate={periodStart.split('T')[0]}
                 maxDate={periodEnd.split('T')[0]}
               />
+              <p className="text-xs text-white/40 mt-1.5">
+                Periode {frequency === 'weekly' ? 'hebdomadaire' : frequency === 'monthly' ? 'mensuelle' : frequency === 'annual' ? 'annuelle' : frequency} : {new Date(periodStart).toLocaleDateString('fr-FR')} — {new Date(periodEnd).toLocaleDateString('fr-FR')}
+              </p>
             </div>
 
             {/* Answers summary */}

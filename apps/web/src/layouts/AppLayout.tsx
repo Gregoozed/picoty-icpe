@@ -1,5 +1,7 @@
+import { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useOutletContext } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
+import { ChangePasswordModal } from '../features/auth/ChangePasswordModal';
 import { useOnline } from '../hooks/useOnline';
 import { usePendingReviewCount } from '../hooks/usePendingReviewCount';
 import type { UserSite } from '../hooks/useAuth';
@@ -26,6 +28,7 @@ import {
   Home,
   ClipboardCheck,
   Calendar,
+  ListChecks,
   MapPin,
   Users,
   FolderOpen,
@@ -34,6 +37,8 @@ import {
   BarChart3,
   Menu,
   ChevronsUpDown,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -68,15 +73,36 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
   const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
   const online = useOnline();
   const pendingReviewCount = usePendingReviewCount();
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  const headerHiddenRef = useRef(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      const next = y > 48 && y > lastScrollY.current;
+      lastScrollY.current = y;
+      if (next !== headerHiddenRef.current) {
+        headerHiddenRef.current = next;
+        setHeaderHidden(next);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navItems: NavItem[] = [
     { to: '/', label: 'Accueil', show: true, icon: Home },
     { to: '/tests', label: 'Mes tests', show: !isAdmin, icon: ClipboardCheck },
     { to: '/calendar', label: 'Calendrier', show: true, icon: Calendar },
+    { to: '/pending-tests', label: 'Tests', show: true, icon: ListChecks },
     { to: '/sites', label: 'Sites', show: isAdmin, icon: MapPin },
     { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
     { to: '/documents', label: 'Classeur ICPE', show: true, icon: FolderOpen },
-    { to: '/reviews', label: 'Validations', show: isAdmin, icon: BadgeCheck, badge: pendingReviewCount },
+    // Validation no longer needed — tests auto-complete
+    // { to: '/reviews', label: 'Validations', show: isAdmin, icon: BadgeCheck, badge: pendingReviewCount },
     { to: '/history', label: 'Historique', show: true, icon: Clock },
     { to: '/conformity', label: 'Analyses', show: isAdmin, icon: BarChart3 },
   ];
@@ -132,24 +158,50 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
             })}
           </nav>
 
-          {/* User avatar at bottom */}
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                onClick={onLogout}
-                className="mt-4"
-              >
-                <Avatar>
-                  <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-sm">
-                    {userName.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="right" sideOffset={8}>
-              {userName} — {ROLE_LABELS[userRole] ?? userRole}
-            </TooltipContent>
-          </Tooltip>
+          {/* User avatar at bottom with dropdown */}
+          <div className="relative mt-4">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button onClick={() => setShowUserMenu(!showUserMenu)}>
+                  <Avatar>
+                    <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-sm">
+                      {userName.charAt(0)}
+                    </AvatarFallback>
+                  </Avatar>
+                </button>
+              </TooltipTrigger>
+              {!showUserMenu && (
+                <TooltipContent side="right" sideOffset={8}>
+                  {userName} — {ROLE_LABELS[userRole] ?? userRole}
+                </TooltipContent>
+              )}
+            </Tooltip>
+            {showUserMenu && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setShowUserMenu(false)} />
+                <div className="absolute left-full bottom-0 ml-2 z-50 w-52 bg-surface-card rounded-xl shadow-xl ring-1 ring-white/10 py-1.5 text-sm">
+                  <div className="px-3 py-2 border-b border-white/10">
+                    <p className="font-medium text-white truncate">{userName}</p>
+                    <p className="text-xs text-white/40">{ROLE_LABELS[userRole] ?? userRole}</p>
+                  </div>
+                  <button
+                    onClick={() => { setShowUserMenu(false); setShowPasswordModal(true); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-white/70 hover:bg-white/5 hover:text-white transition-colors"
+                  >
+                    <Lock className="w-4 h-4" />
+                    Changer le mot de passe
+                  </button>
+                  <button
+                    onClick={() => { setShowUserMenu(false); onLogout(); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-status-nok/70 hover:bg-status-nok/5 hover:text-status-nok transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Deconnexion
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </aside>
 
         {/* Main content area */}
@@ -161,7 +213,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
           )}
 
           {/* Mobile top bar */}
-          <header className="sm:hidden bg-surface-card px-4 py-3 flex items-center justify-between sticky top-0 z-50">
+          <header className={`sm:hidden bg-surface-card px-4 py-3 flex items-center justify-between sticky top-0 z-50 transition-transform duration-300 ${headerHidden ? '-translate-y-full' : 'translate-y-0'}`}>
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="ghost" size="icon-sm" className="text-white/60">
@@ -216,12 +268,9 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
 
                 <Separator />
 
-                {/* User / logout at bottom */}
-                <div className="px-3 py-4">
-                  <button
-                    onClick={onLogout}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-white/5 hover:text-destructive transition-colors"
-                  >
+                {/* User section at bottom */}
+                <div className="px-3 py-4 space-y-1">
+                  <div className="flex items-center gap-3 px-3 py-2.5">
                     <Avatar size="sm">
                       <AvatarFallback className="bg-picoty-red/20 text-picoty-red font-bold text-xs">
                         {userName.charAt(0)}
@@ -231,7 +280,20 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                       <p className="font-medium text-foreground truncate text-sm">{userName}</p>
                       <p className="text-xs text-muted-foreground truncate">{ROLE_LABELS[userRole] ?? userRole}</p>
                     </div>
-                    <ChevronsUpDown className="w-4 h-4 opacity-40 shrink-0" />
+                  </div>
+                  <button
+                    onClick={() => setShowPasswordModal(true)}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-white/5 transition-colors"
+                  >
+                    <Lock className="w-4 h-4" />
+                    Changer le mot de passe
+                  </button>
+                  <button
+                    onClick={onLogout}
+                    className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-white/5 hover:text-destructive transition-colors"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Deconnexion
                   </button>
                 </div>
               </SheetContent>
@@ -244,7 +306,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
           </header>
 
           {/* Desktop top bar */}
-          <header className="hidden sm:flex px-6 py-4 items-center justify-between sticky top-0 z-40">
+          <header className={`hidden sm:flex px-6 py-4 items-center justify-between sticky top-0 z-40 transition-transform duration-300 ${headerHidden ? '-translate-y-full' : 'translate-y-0'}`}>
             <h2 className="text-lg font-semibold text-foreground">
               {visibleItems.find((i) => isActive(i.to))?.label ?? 'Accueil'}
             </h2>
@@ -258,6 +320,10 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
           </main>
         </div>
       </div>
+
+      {showPasswordModal && (
+        <ChangePasswordModal onClose={() => setShowPasswordModal(false)} />
+      )}
     </TooltipProvider>
   );
 }

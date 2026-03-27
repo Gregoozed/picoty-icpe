@@ -18,11 +18,14 @@ export interface TestAssignmentAttributes {
   documentUrl: string | null;
   reviewedBy: string | null;
   reviewedAt: Date | null;
+  archivedAt: Date | null;
+  archivedReason: string | null;
+  replayOfId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'completedAt' | 'completedBy' | 'controlDate' | 'isConform' | 'comment' | 'attachments' | 'documentUrl' | 'reviewedBy' | 'reviewedAt'> & {
+export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'id' | 'createdAt' | 'updatedAt' | 'status' | 'completedAt' | 'completedBy' | 'controlDate' | 'isConform' | 'comment' | 'attachments' | 'documentUrl' | 'reviewedBy' | 'reviewedAt' | 'archivedAt' | 'archivedReason' | 'replayOfId'> & {
   id?: string;
   status?: string;
   completedAt?: Date | null;
@@ -34,6 +37,9 @@ export type TestAssignmentCreationAttributes = Omit<TestAssignmentAttributes, 'i
   documentUrl?: string | null;
   reviewedBy?: string | null;
   reviewedAt?: Date | null;
+  archivedAt?: Date | null;
+  archivedReason?: string | null;
+  replayOfId?: string | null;
 };
 
 export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignmentCreationAttributes> implements TestAssignmentAttributes {
@@ -53,6 +59,9 @@ export class TestAssignment extends Model<TestAssignmentAttributes, TestAssignme
   declare documentUrl: string | null;
   declare reviewedBy: string | null;
   declare reviewedAt: Date | null;
+  declare archivedAt: Date | null;
+  declare archivedReason: string | null;
+  declare replayOfId: string | null;
   declare createdAt: Date;
   declare updatedAt: Date;
 
@@ -127,6 +136,18 @@ TestAssignment.init(
     },
     reviewedAt: {
       type: DataTypes.DATE,
+      allowNull: true,
+    },
+    archivedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    archivedReason: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    replayOfId: {
+      type: DataTypes.UUID,
       allowNull: true,
     },
     createdAt: DataTypes.DATE,

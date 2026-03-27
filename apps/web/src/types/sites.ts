@@ -7,4 +7,5 @@ export interface Site {
   longitude: number | null;
   operatingMode: string;
   energyTypes: string[];
+  entity?: { id: string; name: string; slug: string } | null;
 }

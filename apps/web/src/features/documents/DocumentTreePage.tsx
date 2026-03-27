@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Trash2, Upload, Loader2, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Check, Trash2, Upload, Loader2, ChevronRight, ChevronLeft, CalendarDays } from 'lucide-react';
 import { Card } from '../../components/ui/CardLegacy';
 import { DropZone } from '../../components/ui/DropZone';
 import { DocumentTreeSkeleton } from '../../components/ui/PageSkeletons';
@@ -26,6 +26,7 @@ interface SlotDocument {
   filename: string;
   mimeType: string;
   fileSize: number;
+  expiresAt: string | null;
   createdAt: string;
 }
 
@@ -40,6 +41,28 @@ interface SlotItem {
 interface SiteOption {
   id: string;
   name: string;
+}
+
+interface SiteInfo {
+  energyTypes: string[];
+  applicableRubriques: string[];
+}
+
+// Mapping energy types → folder slugs that should be visible
+const ENERGY_FOLDER_SLUGS: Record<string, string[]> = {
+  carburant: ['02-carburant'],
+  GPL: ['03-gpl'],
+  GNL: ['04-gnl'],
+  GNC: ['05-gnc', '03-gnv'],
+};
+
+// All energy-specific folder slugs
+const ALL_ENERGY_SLUGS = Object.values(ENERGY_FOLDER_SLUGS).flat();
+
+// Extract rubrique code from a slot name like "Ctrl ICPE 1413_5A" → "1413"
+function extractRubrique(name: string): string | null {
+  const m = name.match(/\b(1\d{3}|4\d{3})\b/);
+  return m ? m[1] : null;
 }
 
 const SLOT_TYPE_LABELS: Record<string, string> = {
@@ -99,7 +122,25 @@ export function DocumentTreePage() {
     enabled: !!selectedSiteId,
     staleTime: 2 * 60_000,
   });
-  const folders: FolderNode[] = treeData?.folders ?? [];
+  const rawFolders: FolderNode[] = treeData?.folders ?? [];
+  const siteInfo: SiteInfo | null = treeData?.site ?? null;
+
+  // Filter folders based on site energy types (Feature 15)
+  const filterByEnergy = useMemo(() => {
+    if (!siteInfo) return (nodes: FolderNode[]) => nodes;
+    const allowedSlugs = new Set<string>();
+    for (const energy of siteInfo.energyTypes) {
+      const slugs = ENERGY_FOLDER_SLUGS[energy];
+      if (slugs) slugs.forEach((s) => allowedSlugs.add(s));
+    }
+    const filterNodes = (nodes: FolderNode[]): FolderNode[] =>
+      nodes
+        .filter((n) => !ALL_ENERGY_SLUGS.includes(n.slug) || allowedSlugs.has(n.slug))
+        .map((n) => ({ ...n, children: filterNodes(n.children) }));
+    return filterNodes;
+  }, [siteInfo]);
+
+  const folders = useMemo(() => filterByEnergy(rawFolders), [rawFolders, filterByEnergy]);
 
   // Auto-expand on tree load
   useEffect(() => {
@@ -125,14 +166,20 @@ export function DocumentTreePage() {
   const slots: SlotItem[] = slotsData?.slots ?? [];
   const selectedFolderName = slotsData?.folder?.name ?? '';
 
-  const handleUploadToSlot = async (slotId: string, file: File) => {
+  // VP expiration date state — keyed by slotId
+  const [vpExpiresAt, setVpExpiresAt] = useState<Record<string, string>>({});
+
+  const handleUploadToSlot = async (slotId: string, file: File, expiresAt?: string) => {
     setUploadingSlotId(slotId);
     const formData = new FormData();
     formData.append('file', file);
+    if (expiresAt) formData.append('expiresAt', expiresAt);
     try {
       await api.post(`/documents/slots/${slotId}/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
+      // Clear expiration date input
+      setVpExpiresAt((prev) => { const n = { ...prev }; delete n[slotId]; return n; });
       // Refresh slots and tree
       queryClient.invalidateQueries({ queryKey: ['document-slots', selectedFolderId] });
       queryClient.invalidateQueries({ queryKey: ['document-tree', selectedSiteId] });
@@ -209,7 +256,18 @@ export function DocumentTreePage() {
           <span className="text-white">Classeur ICPE</span>
         </nav>
       )}
-      <h1 className="text-2xl font-bold text-white">Classeur ICPE</h1>
+      <div className="flex items-center gap-3 flex-wrap">
+        <h1 className="text-2xl font-bold text-white">Classeur ICPE</h1>
+        {siteInfo && siteInfo.applicableRubriques.length > 0 && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {siteInfo.applicableRubriques.map((r) => (
+              <span key={r} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">
+                {r}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
 
       {/* Site selector (admin only, multiple sites) */}
       {isAdmin && sites.length > 1 && (
@@ -250,8 +308,15 @@ export function DocumentTreePage() {
                         className="w-full flex items-center justify-between px-4 py-2.5 border-b border-white/10 text-left hover:bg-white/5 transition-colors"
                         style={{ paddingLeft: '12px' }}
                       >
-                        <span className="font-semibold text-sm text-white">{rubrique.name}</span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                          <span className="font-semibold text-sm text-white truncate">{rubrique.name}</span>
+                          {extractRubrique(rubrique.name) && (
+                            <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-cyan-500/15 text-cyan-400 shrink-0">
+                              {extractRubrique(rubrique.name)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
                           <ProgressBadge filled={rubrique.slotsFilled} total={rubrique.slotsTotal} />
                           <ChevronIcon open={expanded[rubrique.id]} />
                         </div>
@@ -352,9 +417,29 @@ export function DocumentTreePage() {
                       const isFilled = slot.documents.length > 0;
                       const doc = slot.documents[0];
                       const isUploading = uploadingSlotId === slot.id;
+                      const isVp = slot.slotType === 'vp';
+                      const rubrique = extractRubrique(slot.name);
+
+                      // VP expiration status
+                      let vpStatus: 'valid' | 'expiring' | 'expired' | null = null;
+                      if (isVp && doc?.expiresAt) {
+                        const now = new Date();
+                        const exp = new Date(doc.expiresAt);
+                        const daysLeft = Math.ceil((exp.getTime() - now.getTime()) / 86400000);
+                        if (daysLeft < 0) vpStatus = 'expired';
+                        else if (daysLeft <= 30) vpStatus = 'expiring';
+                        else vpStatus = 'valid';
+                      }
+
+                      const vpStatusColors = {
+                        valid: 'text-status-ok',
+                        expiring: 'text-amber-400',
+                        expired: 'text-status-nok',
+                      };
 
                       return (
-                        <div key={slot.id} className="py-3 flex items-center gap-3">
+                        <div key={slot.id} className="py-3 space-y-2">
+                          <div className="flex items-center gap-3">
                             {/* Status icon */}
                             <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
                               isFilled ? 'bg-status-ok/10' : 'bg-white/10'
@@ -375,16 +460,31 @@ export function DocumentTreePage() {
                                 <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${SLOT_TYPE_COLORS[slot.slotType] ?? SLOT_TYPE_COLORS.generique}`}>
                                   {SLOT_TYPE_LABELS[slot.slotType] ?? slot.slotType}
                                 </span>
+                                {rubrique && (
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400">
+                                    {rubrique}
+                                  </span>
+                                )}
                               </div>
-                              {doc && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleViewOrDownload(doc.id, doc.filename, doc.mimeType)}
-                                  className="text-xs text-picoty-red hover:underline mt-0.5 truncate block max-w-full"
-                                >
-                                  {doc.filename} ({formatSize(doc.fileSize)})
-                                </button>
-                              )}
+                              <div className="flex items-center gap-3 flex-wrap">
+                                {doc && (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleViewOrDownload(doc.id, doc.filename, doc.mimeType)}
+                                    className="text-xs text-picoty-red hover:underline mt-0.5 truncate max-w-full"
+                                  >
+                                    {doc.filename} ({formatSize(doc.fileSize)})
+                                  </button>
+                                )}
+                                {vpStatus && doc?.expiresAt && (
+                                  <span className={`text-[11px] flex items-center gap-1 mt-0.5 ${vpStatusColors[vpStatus]}`}>
+                                    <CalendarDays className="w-3 h-3" />
+                                    {vpStatus === 'expired' ? 'Expiré' : vpStatus === 'expiring' ? 'Expire bientôt' : 'Valide'}
+                                    {' — '}
+                                    {new Date(doc.expiresAt).toLocaleDateString('fr-FR')}
+                                  </span>
+                                )}
+                              </div>
                             </div>
 
                             {/* Actions */}
@@ -406,7 +506,7 @@ export function DocumentTreePage() {
                                 className="hidden"
                                 onChange={(e) => {
                                   const file = e.target.files?.[0];
-                                  if (file) handleUploadToSlot(slot.id, file);
+                                  if (file) handleUploadToSlot(slot.id, file, isVp ? vpExpiresAt[slot.id] : undefined);
                                   e.target.value = '';
                                 }}
                               />
@@ -428,6 +528,20 @@ export function DocumentTreePage() {
                                 )}
                               </button>
                             </div>
+                          </div>
+
+                          {/* VP expiration date input (when empty — before upload) */}
+                          {isVp && !isFilled && (
+                            <div className="ml-10 flex items-center gap-2">
+                              <label className="text-xs text-white/40">Date d'expiration :</label>
+                              <input
+                                type="date"
+                                value={vpExpiresAt[slot.id] ?? ''}
+                                onChange={(e) => setVpExpiresAt((prev) => ({ ...prev, [slot.id]: e.target.value }))}
+                                className="text-xs bg-white/5 border border-white/10 rounded px-2 py-1 text-white focus:border-picoty-red focus:outline-none"
+                              />
+                            </div>
+                          )}
                         </div>
                       );
                     })}

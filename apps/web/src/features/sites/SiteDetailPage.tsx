@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronLeft, MapPin, Fuel, Users, FolderOpen, Image, AlertTriangle,
-  ClipboardCheck, Wrench, Camera,
+  ClipboardCheck, Wrench, Camera, CalendarDays,
 } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -158,8 +158,9 @@ export function SiteDetailPage() {
 
       {/* Tabs */}
       <Tabs defaultValue="synthese" className="space-y-4">
-        <TabsList className="bg-transparent border-b border-border rounded-none w-full justify-start gap-1 p-0 h-auto">
+        <TabsList className="bg-surface-card/50 border border-white/5 rounded-2xl w-fit gap-1 p-1 h-auto">
           <TabTrigger value="synthese" icon={<ClipboardCheck className="w-4 h-4" />} label="Synthese" />
+          <TabTrigger value="programme" icon={<CalendarDays className="w-4 h-4" />} label="Programme annuel" />
           <TabTrigger value="equipements" icon={<Wrench className="w-4 h-4" />} label="Equipements" />
           <TabTrigger value="documents" icon={<FolderOpen className="w-4 h-4" />} label="Classeur ICPE" />
           <TabTrigger value="equipe" icon={<Users className="w-4 h-4" />} label={`Equipe (${site.users.length})`} />
@@ -206,6 +207,11 @@ export function SiteDetailPage() {
               <p className="text-xs text-white/40 text-center pt-1">+ {site.testAssignments.length - 15} autres tests</p>
             )}
           </div>
+        </TabsContent>
+
+        {/* ─── Programme annuel ─── */}
+        <TabsContent value="programme" className="space-y-4 mt-0">
+          <AnnualProgram tests={site.testAssignments} />
         </TabsContent>
 
         {/* ─── Equipements ─── */}
@@ -293,7 +299,7 @@ export function SiteDetailPage() {
 
 function TabTrigger({ value, icon, label }: { value: string; icon: React.ReactNode; label: string }) {
   return (
-    <TabsTrigger value={value} className="data-[state=active]:text-picoty-red data-[state=active]:shadow-none border-b-2 border-transparent data-[state=active]:border-picoty-red rounded-none px-3 py-2.5 flex items-center gap-1.5">
+    <TabsTrigger value={value} className="rounded-xl px-3 py-2 text-sm data-[state=active]:bg-picoty-red data-[state=active]:text-white data-[state=active]:shadow-none text-white/50 hover:text-white/70 transition-colors flex items-center gap-1.5">
       {icon}
       <span className="hidden sm:inline">{label}</span>
     </TabsTrigger>
@@ -317,6 +323,121 @@ function MiniStat({ label, value, color }: { label: string; value: number; color
     <div className="bg-surface-card rounded-xl px-3 py-2.5 text-center border border-white/5">
       <p className={`text-base font-bold ${color}`}>{value}</p>
       <p className="text-[10px] text-white/40">{label}</p>
+    </div>
+  );
+}
+
+const FREQ_LABELS: Record<string, string> = {
+  weekly: 'Hebdomadaire',
+  monthly: 'Mensuel',
+  quarterly: 'Trimestriel',
+  annual: 'Annuel',
+};
+
+const FREQ_ORDER: Record<string, number> = { weekly: 0, monthly: 1, quarterly: 2, annual: 3 };
+
+const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Avr', 'Mai', 'Jun', 'Jul', 'Aou', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function AnnualProgram({ tests }: { tests: TestAssignment[] }) {
+  const currentYear = new Date().getFullYear();
+
+  // Extract unique test definitions from assignments
+  const defMap = new Map<string, { name: string; frequency: string; tests: TestAssignment[] }>();
+  for (const t of tests) {
+    const key = t.testDefinition.name + '|' + t.testDefinition.frequency;
+    if (!defMap.has(key)) {
+      defMap.set(key, { name: t.testDefinition.name, frequency: t.testDefinition.frequency, tests: [] });
+    }
+    defMap.get(key)!.tests.push(t);
+  }
+
+  const definitions = Array.from(defMap.values()).sort(
+    (a, b) => (FREQ_ORDER[a.frequency] ?? 9) - (FREQ_ORDER[b.frequency] ?? 9) || a.name.localeCompare(b.name),
+  );
+
+  if (definitions.length === 0) {
+    return <p className="text-sm text-white/40 text-center py-8">Aucun test defini pour ce site</p>;
+  }
+
+  // For each definition, compute monthly status grid
+  return (
+    <div className="space-y-3">
+      <h3 className="text-xs font-semibold text-white/50 uppercase tracking-wider">Programme {currentYear}</h3>
+
+      {/* Header row */}
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="text-[11px] text-white/40">
+              <th className="text-left py-2 pr-4 font-medium w-[200px] min-w-[200px]">Test</th>
+              <th className="text-left py-2 pr-3 font-medium w-[100px]">Periodicite</th>
+              {MONTH_NAMES.map((m) => (
+                <th key={m} className="text-center py-2 font-medium w-[52px]">{m}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {definitions.map((def) => {
+              // Build month status: for each month, check if there's a test in that month
+              const monthStatuses = MONTH_NAMES.map((_, mi) => {
+                const monthTests = def.tests.filter((t) => {
+                  const d = new Date(t.dueDate);
+                  return d.getFullYear() === currentYear && d.getMonth() === mi;
+                });
+                if (monthTests.length === 0) return null;
+                // Pick the most relevant status
+                const hasNok = monthTests.some((t) => t.status === 'completed_nok');
+                const hasOverdue = monthTests.some((t) => t.status === 'overdue');
+                const hasOk = monthTests.some((t) => t.status === 'completed_ok');
+                const hasPending = monthTests.some((t) => t.status === 'pending');
+                if (hasNok) return 'completed_nok';
+                if (hasOverdue) return 'overdue';
+                if (hasOk) return 'completed_ok';
+                if (hasPending) return 'pending';
+                return 'pending';
+              });
+
+              return (
+                <tr key={def.name + def.frequency} className="border-t border-white/5">
+                  <td className="py-2.5 pr-4">
+                    <p className="text-white text-sm truncate max-w-[200px]">{def.name}</p>
+                  </td>
+                  <td className="py-2.5 pr-3">
+                    <span className="text-[11px] text-white/50">{FREQ_LABELS[def.frequency] ?? def.frequency}</span>
+                  </td>
+                  {monthStatuses.map((status, mi) => (
+                    <td key={mi} className="py-2.5 text-center">
+                      {status ? (
+                        <span className={`inline-block w-3 h-3 rounded-full ${
+                          status === 'completed_ok' ? 'bg-status-ok' :
+                          status === 'completed_nok' ? 'bg-status-nok' :
+                          status === 'overdue' ? 'bg-status-pending' :
+                          'bg-white/20'
+                        }`} title={
+                          status === 'completed_ok' ? 'Conforme' :
+                          status === 'completed_nok' ? 'Non conforme' :
+                          status === 'overdue' ? 'En retard' : 'En attente'
+                        } />
+                      ) : (
+                        <span className="inline-block w-3 h-0.5 rounded bg-white/10" />
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap gap-4 pt-2">
+        <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-status-ok inline-block" /> Conforme</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-status-nok inline-block" /> Non conforme</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-status-pending inline-block" /> En retard</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-2.5 rounded-full bg-white/20 inline-block" /> En attente</span>
+        <span className="flex items-center gap-1.5 text-[11px] text-white/50"><span className="w-2.5 h-0.5 rounded bg-white/10 inline-block" /> Non prevu</span>
+      </div>
     </div>
   );
 }

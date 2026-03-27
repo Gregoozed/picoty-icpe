@@ -151,6 +151,7 @@ export function MyTestsPage() {
           questions={activeTest.testDefinition.questions}
           periodStart={activeTest.periodStart}
           periodEnd={activeTest.periodEnd}
+          frequency={activeTest.testDefinition.frequency}
           procedure={activeTest.testDefinition.procedure}
           onComplete={() => {
             setActiveTestId(null);

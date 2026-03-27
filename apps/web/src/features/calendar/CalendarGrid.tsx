@@ -36,19 +36,19 @@ export function CalendarGrid({ year, month, days, selectedDay, onSelectDay }: Ca
   return (
     <div>
       {/* Day name headers */}
-      <div className="grid grid-cols-7 gap-1 mb-1">
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1 mb-0.5 sm:mb-1">
         {DAY_NAMES.map((d) => (
-          <div key={d} className="text-center text-xs font-medium text-picoty-gray-700 py-1">
+          <div key={d} className="text-center text-[10px] sm:text-xs font-medium text-picoty-gray-700 py-0.5 sm:py-1">
             {d}
           </div>
         ))}
       </div>
 
       {/* Day cells */}
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
         {cells.map((dayNum, i) => {
           if (dayNum === null) {
-            return <div key={`empty-${i}`} className="aspect-square" />;
+            return <div key={`empty-${i}`} />;
           }
 
           const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
@@ -64,7 +64,7 @@ export function CalendarGrid({ year, month, days, selectedDay, onSelectDay }: Ca
               key={dateStr}
               type="button"
               onClick={() => onSelectDay(dateStr)}
-              className={`aspect-square rounded-lg flex flex-col items-center justify-center gap-0.5 text-sm transition-colors min-h-[44px] ${
+              className={`rounded-md sm:rounded-lg flex flex-col items-center justify-center gap-0.5 text-xs sm:text-sm transition-colors h-[38px] sm:h-[44px] ${
                 isSelected
                   ? 'bg-picoty-red text-white'
                   : isToday
@@ -80,7 +80,7 @@ export function CalendarGrid({ year, month, days, selectedDay, onSelectDay }: Ca
                   {statuses.slice(0, 3).map((s) => (
                     <span
                       key={s}
-                      className={`w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white/80' : (statusDot[s] ?? 'bg-picoty-gray-700')}`}
+                      className={`w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full ${isSelected ? 'bg-white/80' : (statusDot[s] ?? 'bg-picoty-gray-700')}`}
                     />
                   ))}
                 </div>

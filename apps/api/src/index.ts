@@ -19,6 +19,7 @@ import { conformityRouter } from './routes/conformity.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { documentsRouter } from './routes/documents.js';
 import { usersRouter } from './routes/users.js';
+import { interventionsRouter } from './routes/interventions.js';
 import { startScheduler } from './jobs/scheduler.js';
 
 const app = express();
@@ -89,6 +90,7 @@ app.use('/api/v1/conformity', conformityRouter);
 app.use('/api/v1/notifications', notificationsRouter);
 app.use('/api/v1/documents', documentsRouter);
 app.use('/api/v1/users', usersRouter);
+app.use('/api/v1/interventions', interventionsRouter);
 
 // Error handling
 app.use(errorHandler);

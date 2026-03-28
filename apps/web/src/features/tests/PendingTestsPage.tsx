@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, MapPin, Clock, AlertTriangle, Mail, Check,
+  Loader2, MapPin, Clock, AlertTriangle, Mail, Check, ChevronLeft, FileText,
 } from 'lucide-react';
+import { Card } from '../../components/ui/CardLegacy';
 import { Dropdown } from '../../components/ui/Dropdown';
 import { SiteCombobox } from '../../components/ui/SiteCombobox';
 import { StatusBadge } from '../../components/ui/StatusBadge';
@@ -31,6 +32,19 @@ interface PendingItem {
   site: { id: string; name: string; region: string | null };
 }
 
+interface TestDetailData {
+  id: string;
+  status: string;
+  dueDate: string;
+  testDefinition: {
+    name: string;
+    frequency: string;
+    procedure: string | null;
+    questions: Array<{ id: string; label: string; expectedAnswer: string; orderIndex: number }>;
+  };
+  site: { id: string; name: string };
+}
+
 export function PendingTestsPage() {
   const { isAdmin, userSites } = useAppContext();
 
@@ -40,6 +54,9 @@ export function PendingTestsPage() {
   const [filterSiteId, setFilterSiteId] = useState('');
   const [filterDateFrom, setFilterDateFrom] = useState<Date | undefined>();
   const [filterDateTo, setFilterDateTo] = useState<Date | undefined>();
+  const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<TestDetailData | null>(null);
+  const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Load sites for the filter (admin)
   const { data: sitesData } = useQuery({
@@ -83,6 +100,100 @@ export function PendingTestsPage() {
   const overdueCount = tests.filter((t) => t.status === 'overdue').length;
   const pendingCount = tests.filter((t) => t.status === 'pending').length;
 
+  const openDetail = (testId: string) => {
+    setSelectedTestId(testId);
+    setLoadingDetail(true);
+    api.get(`/tests/${testId}/detail`)
+      .then(({ data: d }) => setDetail(d.test))
+      .catch(() => setDetail(null))
+      .finally(() => setLoadingDetail(false));
+  };
+
+  const closeDetail = () => {
+    setSelectedTestId(null);
+    setDetail(null);
+  };
+
+  // ─── Detail view ──────────────────────────────────────────────────
+  if (selectedTestId) {
+    if (loadingDetail) {
+      return (
+        <div className="flex items-center justify-center py-20">
+          <Loader2 className="w-8 h-8 animate-spin text-picoty-red" />
+        </div>
+      );
+    }
+
+    if (!detail) {
+      return (
+        <div className="space-y-4">
+          <button type="button" onClick={closeDetail} className="flex items-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors">
+            <ChevronLeft className="w-4 h-4" /> Retour aux tests
+          </button>
+          <p className="text-white/60 text-center py-8">Test introuvable</p>
+        </div>
+      );
+    }
+
+    const questions = [...(detail.testDefinition.questions ?? [])].sort(
+      (a, b) => a.orderIndex - b.orderIndex,
+    );
+
+    return (
+      <div className="space-y-4">
+        <button type="button" onClick={closeDetail} className="flex items-center gap-1.5 text-sm text-white/50 hover:text-white transition-colors">
+          <ChevronLeft className="w-4 h-4" /> Retour aux tests
+        </button>
+
+        {/* Header */}
+        <div className="bg-surface-card text-white rounded-[20px] overflow-hidden border border-white/5">
+          <div className="px-5 py-4 bg-white/5">
+            <h1 className="text-xl font-bold">{detail.testDefinition.name}</h1>
+            <div className="flex items-center gap-2 mt-2 flex-wrap">
+              <FrequencyBadge frequency={detail.testDefinition.frequency} />
+              <StatusBadge status={detail.status} />
+            </div>
+          </div>
+          <div className="px-5 py-3 space-y-2">
+            <div className="flex items-center gap-2 text-sm text-white/60">
+              <MapPin className="w-4 h-4 text-picoty-red" />
+              {detail.site.name}
+            </div>
+            <div className="flex items-center gap-2 text-sm text-white/60">
+              <Clock className="w-4 h-4 text-white/40" />
+              Echeance : {new Date(detail.dueDate).toLocaleDateString('fr-FR')}
+            </div>
+          </div>
+        </div>
+
+        {/* Procedure */}
+        {detail.testDefinition.procedure && (
+          <Card className="text-sm text-white/60">
+            <p className="text-[11px] font-semibold text-white/40 uppercase tracking-wider mb-1">Procedure</p>
+            <p>{detail.testDefinition.procedure}</p>
+          </Card>
+        )}
+
+        {/* Questions */}
+        <h2 className="text-base font-bold text-white">Questions ({questions.length})</h2>
+        <div className="space-y-2">
+          {questions.map((q, idx) => (
+            <Card key={q.id} className="flex items-start gap-2.5">
+              <span className="w-6 h-6 rounded-full bg-white/5 flex items-center justify-center shrink-0 text-[11px] font-bold text-white/50">
+                {idx + 1}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-medium">{q.label}</p>
+                <p className="text-[11px] text-white/30 mt-1">Reponse attendue : {q.expectedAnswer}</p>
+              </div>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── List view ────────────────────────────────────────────────────
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -147,9 +258,11 @@ export function PendingTestsPage() {
       ) : (
         <div className="space-y-1.5">
           {tests.map((test) => (
-            <div
+            <button
+              type="button"
               key={test.id}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-surface-card border border-white/5 hover:bg-white/[0.03] transition-colors"
+              onClick={() => openDetail(test.id)}
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-surface-card border border-white/5 hover:bg-white/[0.03] transition-colors text-left cursor-pointer"
             >
               {/* Status indicator */}
               <div className={`w-2 h-2 rounded-full shrink-0 ${
@@ -162,6 +275,7 @@ export function PendingTestsPage() {
                 <div className="flex items-center gap-2 mt-0.5">
                   <Link
                     to={`/sites/${test.site.id}`}
+                    onClick={(e) => e.stopPropagation()}
                     className="text-[11px] text-white/40 hover:text-picoty-red transition-colors flex items-center gap-0.5 truncate"
                   >
                     <MapPin className="w-3 h-3 shrink-0" />
@@ -196,7 +310,7 @@ export function PendingTestsPage() {
               {/* Badges */}
               <FrequencyBadge frequency={test.testDefinition.frequency} />
               <StatusBadge status={test.status} />
-            </div>
+            </button>
           ))}
         </div>
       )}

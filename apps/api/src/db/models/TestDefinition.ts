@@ -6,6 +6,7 @@ export interface TestDefinitionAttributes {
   name: string;
   description: string | null;
   frequency: 'weekly' | 'monthly' | 'annual';
+  startDate: string | null;
   procedure: string | null;
   expectedResponses: Record<string, unknown> | null;
   rules: Record<string, unknown>;
@@ -14,9 +15,10 @@ export interface TestDefinitionAttributes {
   updatedAt: Date;
 }
 
-export type TestDefinitionCreationAttributes = Omit<TestDefinitionAttributes, 'id' | 'createdAt' | 'updatedAt' | 'isActive'> & {
+export type TestDefinitionCreationAttributes = Omit<TestDefinitionAttributes, 'id' | 'createdAt' | 'updatedAt' | 'isActive' | 'startDate'> & {
   id?: string;
   isActive?: boolean;
+  startDate?: string | null;
 };
 
 export class TestDefinition extends Model<TestDefinitionAttributes, TestDefinitionCreationAttributes> implements TestDefinitionAttributes {
@@ -24,6 +26,7 @@ export class TestDefinition extends Model<TestDefinitionAttributes, TestDefiniti
   declare name: string;
   declare description: string | null;
   declare frequency: 'weekly' | 'monthly' | 'annual';
+  declare startDate: string | null;
   declare procedure: string | null;
   declare expectedResponses: Record<string, unknown> | null;
   declare rules: Record<string, unknown>;
@@ -50,6 +53,10 @@ TestDefinition.init(
     frequency: {
       type: DataTypes.STRING(20),
       allowNull: false,
+    },
+    startDate: {
+      type: DataTypes.DATEONLY,
+      allowNull: true,
     },
     procedure: {
       type: DataTypes.TEXT,

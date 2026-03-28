@@ -75,6 +75,64 @@ export const emailTemplates = {
     };
   },
 
+  interventionRequest(opts: {
+    siteName: string;
+    siteAddress: string | null;
+    urgency: 'urgente' | 'sous_48h' | 'planifiable';
+    equipmentArea: string;
+    description: string;
+    preferredDate: string | null;
+    contactName: string;
+    contactPhone: string;
+    requesterName: string;
+    requesterEmail: string;
+    fileCount: number;
+  }): { subject: string; html: string } {
+    const urgencyMap = {
+      urgente: { label: 'URGENTE', color: '#EF4444', bg: '#FEE2E2' },
+      sous_48h: { label: 'SOUS 48H', color: '#F59E0B', bg: '#FEF3C7' },
+      planifiable: { label: 'PLANIFIABLE', color: '#6B7280', bg: '#F3F4F6' },
+    };
+    const u = urgencyMap[opts.urgency];
+    const dateStr = opts.preferredDate
+      ? new Date(opts.preferredDate).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+      : null;
+    return {
+      subject: `[INTERVENTION ${u.label}] ${opts.siteName} — ${opts.equipmentArea}`,
+      html: wrap(`
+        <div style="display:inline-block;padding:4px 12px;border-radius:4px;background:${u.bg};color:${u.color};font-weight:bold;font-size:13px;margin-bottom:16px;">
+          ${u.label}
+        </div>
+        <h2 style="color:#1A1A1A;margin:0 0 16px;">Demande d'intervention</h2>
+
+        <table style="width:100%;border-collapse:collapse;font-size:14px;color:#333;">
+          <tr>
+            <td style="padding:8px 0;font-weight:bold;width:140px;vertical-align:top;">Site</td>
+            <td style="padding:8px 0;">${opts.siteName}${opts.siteAddress ? `<br><span style="color:#888;font-size:12px;">${opts.siteAddress}</span>` : ''}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Zone / Equipement</td>
+            <td style="padding:8px 0;">${opts.equipmentArea}</td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Description</td>
+            <td style="padding:8px 0;white-space:pre-line;">${opts.description}</td>
+          </tr>
+          ${dateStr ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Date souhaitee</td><td style="padding:8px 0;">${dateStr}</td></tr>` : ''}
+          <tr>
+            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Contact sur site</td>
+            <td style="padding:8px 0;">${opts.contactName}<br><a href="tel:${opts.contactPhone}" style="color:#C8102E;">${opts.contactPhone}</a></td>
+          </tr>
+          <tr>
+            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Demandeur</td>
+            <td style="padding:8px 0;">${opts.requesterName} (${opts.requesterEmail})</td>
+          </tr>
+          ${opts.fileCount > 0 ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Pieces jointes</td><td style="padding:8px 0;">${opts.fileCount} fichier${opts.fileCount > 1 ? 's' : ''} attache${opts.fileCount > 1 ? 's' : ''}</td></tr>` : ''}
+        </table>
+      `),
+    };
+  },
+
   testCompleted(testName: string, siteName: string, operatorName: string, isConform: boolean): { subject: string; html: string } {
     const statusColor = isConform ? '#22C55E' : '#EF4444';
     const statusLabel = isConform ? 'Conforme' : 'Non conforme';

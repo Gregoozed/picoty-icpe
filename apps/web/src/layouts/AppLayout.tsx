@@ -40,6 +40,7 @@ import {
   Lock,
   LogOut,
   Wrench,
+  FileCog,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -67,6 +68,7 @@ interface NavItem {
   icon: LucideIcon;
   show: boolean;
   badge?: number;
+  group?: string;
 }
 
 export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayoutProps) {
@@ -100,12 +102,12 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
     { to: '/calendar', label: 'Calendrier', show: true, icon: Calendar },
     { to: '/pending-tests', label: 'Tests', show: isAdmin, icon: ListChecks },
     { to: '/sites', label: 'Sites', show: isAdmin, icon: MapPin },
-    { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
     { to: '/documents', label: 'Classeur ICPE', show: true, icon: FolderOpen },
-    // Validation no longer needed — tests auto-complete
-    // { to: '/reviews', label: 'Validations', show: isAdmin, icon: BadgeCheck, badge: pendingReviewCount },
     { to: '/history', label: 'Historique', show: true, icon: Clock },
     { to: '/conformity', label: 'Analyses', show: isAdmin, icon: BarChart3 },
+    { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
+    // ── Parametres Tests (admin only) ──
+    { to: '/admin/tests', label: 'Paramètres Tests', show: isAdmin, icon: FileCog },
   ];
 
   const visibleItems = navItems.filter((item) => item.show);
@@ -129,54 +131,61 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
 
           {/* Nav icons with Tooltips */}
           <nav className="flex-1 flex flex-col items-center gap-1.5 overflow-y-auto">
-            {visibleItems.map((item) => {
+            {visibleItems.map((item, idx) => {
               const Icon = item.icon;
+              const prevGroup = idx > 0 ? visibleItems[idx - 1].group : undefined;
+              const showSeparator = item.group && item.group !== prevGroup;
               return (
-                <Tooltip key={item.to}>
-                  <TooltipTrigger asChild>
-                    <Link
-                      to={item.to}
-                      className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
-                        isActive(item.to)
-                          ? 'bg-white text-surface-base'
-                          : 'text-[#555] hover:text-white'
-                      }`}
-                    >
-                      <Icon className="w-5 h-5" />
-                      {item.badge != null && item.badge > 0 && (
-                        <span className="absolute top-0 right-0 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-picoty-red text-white text-[8px] font-bold px-0.5 ring-1 ring-surface-base">
-                          {item.badge > 99 ? '99+' : item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  </TooltipTrigger>
-                  <TooltipContent side="right" sideOffset={8}>
-                    {item.label}
-                    {item.badge != null && item.badge > 0 && ` (${item.badge})`}
-                  </TooltipContent>
-                </Tooltip>
+                <div key={item.to} className="flex flex-col items-center w-full">
+                  {showSeparator && (
+                    <div className="w-8 h-px bg-white/10 my-1.5" />
+                  )}
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Link
+                        to={item.to}
+                        className={`relative w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+                          isActive(item.to)
+                            ? 'bg-white text-surface-base'
+                            : 'text-[#555] hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                        {item.badge != null && item.badge > 0 && (
+                          <span className="absolute top-0 right-0 min-w-[14px] h-[14px] flex items-center justify-center rounded-full bg-picoty-red text-white text-[8px] font-bold px-0.5 ring-1 ring-surface-base">
+                            {item.badge > 99 ? '99+' : item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent side="right" sideOffset={8}>
+                      {item.group && showSeparator ? `${item.group} — ` : ''}{item.label}
+                      {item.badge != null && item.badge > 0 && ` (${item.badge})`}
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
               );
             })}
           </nav>
 
-          {/* GMAO link for non-admin users */}
-          {!isAdmin && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <a
-                  href="https://corim.picoty.fr"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-11 h-11 flex items-center justify-center rounded-full text-amber-400 hover:text-amber-300 transition-colors"
-                >
-                  <Wrench className="w-5 h-5" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent side="right" sideOffset={8}>
-                Demande d'intervention
-              </TooltipContent>
-            </Tooltip>
-          )}
+          {/* Intervention request */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/interventions/new"
+                className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+                  location.pathname === '/interventions/new'
+                    ? 'text-amber-300 bg-amber-400/10'
+                    : 'text-amber-400 hover:text-amber-300'
+                }`}
+              >
+                <Wrench className="w-5 h-5" />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={8}>
+              Demande d'intervention
+            </TooltipContent>
+          </Tooltip>
 
           {/* User avatar at bottom with dropdown */}
           <div className="relative mt-4">
@@ -261,45 +270,47 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                 {/* Nav links */}
                 <ScrollArea className="flex-1">
                   <nav className="px-3 py-4 space-y-1">
-                    {visibleItems.map((item) => {
+                    {visibleItems.map((item, idx) => {
                       const Icon = item.icon;
+                      const prevGroup = idx > 0 ? visibleItems[idx - 1].group : undefined;
+                      const showSeparator = item.group && item.group !== prevGroup;
                       return (
-                        <Link
-                          key={item.to}
-                          to={item.to}
-                          className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                            isActive(item.to)
-                              ? 'bg-white text-surface-base'
-                              : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
-                          }`}
-                        >
-                          <Icon className="w-5 h-5" />
-                          <span className="flex-1">{item.label}</span>
-                          {item.badge != null && item.badge > 0 && (
-                            <span className="min-w-[20px] h-5 flex items-center justify-center rounded-full bg-picoty-red text-white text-[11px] font-bold px-1.5">
-                              {item.badge > 99 ? '99+' : item.badge}
-                            </span>
+                        <div key={item.to}>
+                          {showSeparator && (
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-3 pt-4 pb-1">{item.group}</p>
                           )}
-                        </Link>
+                          <Link
+                            to={item.to}
+                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                              isActive(item.to)
+                                ? 'bg-white text-surface-base'
+                                : 'text-muted-foreground hover:bg-white/5 hover:text-foreground'
+                            }`}
+                          >
+                            <Icon className="w-5 h-5" />
+                            <span className="flex-1">{item.label}</span>
+                            {item.badge != null && item.badge > 0 && (
+                              <span className="min-w-[20px] h-5 flex items-center justify-center rounded-full bg-picoty-red text-white text-[11px] font-bold px-1.5">
+                                {item.badge > 99 ? '99+' : item.badge}
+                              </span>
+                            )}
+                          </Link>
+                        </div>
                       );
                     })}
                   </nav>
                 </ScrollArea>
 
-                {/* GMAO link for non-admin users */}
-                {!isAdmin && (
-                  <div className="px-3 py-1">
-                    <a
-                      href="https://corim.picoty.fr"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-amber-500/10 transition-colors"
-                    >
-                      <Wrench className="w-5 h-5" />
-                      Demande d'intervention
-                    </a>
-                  </div>
-                )}
+                {/* Intervention request */}
+                <div className="px-3 py-1">
+                  <Link
+                    to="/interventions/new"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-amber-500/10 transition-colors"
+                  >
+                    <Wrench className="w-5 h-5" />
+                    Demande d'intervention
+                  </Link>
+                </div>
 
                 <Separator />
 

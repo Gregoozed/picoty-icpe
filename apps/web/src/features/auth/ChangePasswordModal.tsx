@@ -38,10 +38,8 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
   };
 
   return (
-    <>
-      <div className="fixed inset-0 bg-black/50 z-50" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="bg-surface-card rounded-2xl shadow-xl ring-1 ring-white/10 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
+      <div className="bg-surface-card rounded-2xl shadow-xl ring-1 ring-white/10 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
             <div className="flex items-center gap-2">
               <Lock className="w-4 h-4 text-picoty-red" />
@@ -123,8 +121,7 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
               </button>
             </form>
           )}
-        </div>
       </div>
-    </>
+    </div>
   );
 }

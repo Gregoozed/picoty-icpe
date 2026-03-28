@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { Op } from 'sequelize';
-import { TestAssignment, TestDefinition, TestQuestion, TestResponse, Site, UserSite, User } from '../db/models/index.js';
+import { TestAssignment, TestDefinition, TestQuestion, TestResponse, Site, UserSite, User, Equipment, Entity } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { AppError } from '../middleware/error-handler.js';
 import { upload } from '../middleware/upload.js';
 import { notificationService } from '../services/notification.js';
 import { generateTestReport } from '../services/pdf-report.js';
+import { testEngine } from '../services/test-engine.js';
 import path from 'path';
 
 export const testsRouter = Router();
@@ -377,8 +378,12 @@ testsRouter.post('/:id/send-reminder', authorize('icpe_admin', 'super_admin'), a
 // ─── Admin: list test definitions with questions ────────────────────
 testsRouter.get('/definitions', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
   try {
+    const includeInactive = req.query.includeInactive === 'true';
+    const where: Record<string, unknown> = {};
+    if (!includeInactive) where.isActive = true;
+
     const definitions = await TestDefinition.findAll({
-      where: { isActive: true },
+      where,
       include: [{ model: TestQuestion, as: 'questions', order: [['orderIndex', 'ASC']] }],
       order: [['name', 'ASC']],
     });
@@ -618,6 +623,340 @@ testsRouter.get('/site/:siteId', async (req, res, next) => {
       tests,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: create a test definition ──────────────────────────────────
+const createDefinitionSchema = z.object({
+  name: z.string().min(1).max(255),
+  description: z.string().optional(),
+  frequency: z.enum(['weekly', 'monthly', 'annual']),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  procedure: z.string().optional(),
+  rules: z.object({
+    type: z.enum(['always', 'per_rubrique', 'equipment', 'energy', 'operating_mode']),
+    condition: z.union([z.literal('always'), z.object({
+      equipmentType: z.string().optional(),
+      installDateAfter: z.string().optional(),
+      operatingMode: z.string().optional(),
+      energyTypes: z.array(z.string()).optional(),
+    })]).optional(),
+  }),
+  questions: z.array(z.object({
+    label: z.string().min(1),
+    expectedAnswer: z.string().min(1),
+  })).min(2).max(5),
+});
+
+testsRouter.post('/definitions', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const { name, description, frequency, startDate, procedure, rules, questions } = createDefinitionSchema.parse(req.body);
+
+    const definition = await TestDefinition.create({
+      name,
+      description: description ?? null,
+      frequency,
+      startDate: startDate ?? null,
+      procedure: procedure ?? null,
+      rules,
+      expectedResponses: null,
+    });
+
+    await TestQuestion.bulkCreate(
+      questions.map((q, i) => ({
+        testDefinitionId: definition.id,
+        label: q.label,
+        expectedAnswer: q.expectedAnswer,
+        orderIndex: i,
+      })),
+    );
+
+    const result = await TestDefinition.findByPk(definition.id, {
+      include: [{ model: TestQuestion, as: 'questions' }],
+    });
+
+    res.status(201).json({ definition: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: update a test definition ──────────────────────────────────
+const updateDefinitionSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  description: z.string().nullable().optional(),
+  frequency: z.enum(['weekly', 'monthly', 'annual']).optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+  procedure: z.string().nullable().optional(),
+  rules: z.object({
+    type: z.enum(['always', 'per_rubrique', 'equipment', 'energy', 'operating_mode']),
+    condition: z.union([z.literal('always'), z.object({
+      equipmentType: z.string().optional(),
+      installDateAfter: z.string().optional(),
+      operatingMode: z.string().optional(),
+      energyTypes: z.array(z.string()).optional(),
+    })]).optional(),
+  }).optional(),
+  isActive: z.boolean().optional(),
+});
+
+testsRouter.put('/definitions/:id', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const id = req.params.id as string;
+    const updates = updateDefinitionSchema.parse(req.body);
+
+    const definition = await TestDefinition.findByPk(id);
+    if (!definition) throw new AppError(404, 'Definition de test non trouvee');
+
+    await definition.update(updates);
+
+    const result = await TestDefinition.findByPk(id, {
+      include: [{ model: TestQuestion, as: 'questions' }],
+    });
+
+    res.json({ definition: result });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: delete a test definition ──────────────────────────────────
+testsRouter.delete('/definitions/:id', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const id = req.params.id as string;
+
+    const definition = await TestDefinition.findByPk(id);
+    if (!definition) throw new AppError(404, 'Definition de test non trouvee');
+
+    const assignmentCount = await TestAssignment.count({ where: { testDefinitionId: id } });
+    if (assignmentCount > 0) {
+      throw new AppError(400, `Ce test a ${assignmentCount} affectation(s). Desactivez-le plutot.`);
+    }
+
+    await TestQuestion.destroy({ where: { testDefinitionId: id } });
+    await definition.destroy();
+
+    res.json({ ok: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: reference data for rule builder ───────────────────────────
+testsRouter.get('/reference-data', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const equipments = await Equipment.findAll({ attributes: ['type'], group: ['type'], order: [['type', 'ASC']] });
+    const equipmentTypes = equipments.map((e) => e.type);
+
+    const sites = await Site.findAll({ attributes: ['energyTypes', 'region', 'operatingMode'] });
+    const energySet = new Set<string>();
+    const regionSet = new Set<string>();
+    const modeSet = new Set<string>();
+    for (const s of sites) {
+      for (const e of (s.energyTypes ?? [])) energySet.add(e);
+      if (s.region) regionSet.add(s.region);
+      modeSet.add(s.operatingMode);
+    }
+
+    const entities = await Entity.findAll({ attributes: ['id', 'name'], order: [['name', 'ASC']] });
+
+    res.json({
+      equipmentTypes,
+      energyTypes: [...energySet].sort(),
+      regions: [...regionSet].sort(),
+      operatingModes: [...modeSet].sort(),
+      entities: entities.map((e) => ({ id: e.id, name: e.name })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: list sites with their equipment ───────────────────────────
+testsRouter.get('/sites-with-equipment', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const { entityId, testDefinitionId } = req.query;
+    const where: Record<string, unknown> = {};
+    if (entityId) where.entityId = entityId;
+
+    let sites = await Site.findAll({
+      where,
+      attributes: ['id', 'name', 'entityId'],
+      include: [{ model: Equipment, as: 'equipments', attributes: ['type', 'label'] }],
+      order: [['name', 'ASC']],
+    });
+
+    // Exclude sites that already have an assignment for this test definition in the current period
+    if (testDefinitionId) {
+      const def = await TestDefinition.findByPk(testDefinitionId as string);
+      if (def) {
+        const bounds = testEngine.getPeriodBounds(def.frequency, new Date(), def.startDate);
+        if (bounds) {
+          const existingAssignments = await TestAssignment.findAll({
+            where: {
+              testDefinitionId: testDefinitionId as string,
+              periodStart: bounds.start,
+            },
+            attributes: ['siteId'],
+          });
+          const assignedSiteIds = new Set(existingAssignments.map((a) => a.siteId));
+          sites = sites.filter((s) => !assignedSiteIds.has(s.id));
+        }
+      }
+    }
+
+    res.json({ sites });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: preview which sites match a rule ──────────────────────────
+const previewApplicabilitySchema = z.object({
+  rules: z.object({
+    type: z.enum(['always', 'per_rubrique', 'equipment', 'energy', 'operating_mode']),
+    condition: z.union([z.literal('always'), z.object({
+      equipmentType: z.string().optional(),
+      installDateAfter: z.string().optional(),
+      operatingMode: z.string().optional(),
+      energyTypes: z.array(z.string()).optional(),
+    })]).optional(),
+  }),
+});
+
+testsRouter.post('/definitions/preview-applicability', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const { rules } = previewApplicabilitySchema.parse(req.body);
+
+    const mockDef = { rules } as unknown as TestDefinition;
+    const allSites = await Site.findAll({ attributes: ['id', 'name', 'region', 'operatingMode', 'energyTypes', 'applicableRubriques'] });
+
+    const matchingSites: Array<{ id: string; name: string; region: string | null }> = [];
+
+    for (const site of allSites) {
+      const equipments = await Equipment.findAll({ where: { siteId: site.id } });
+      if (await testEngine.isTestApplicable(mockDef, site, equipments)) {
+        matchingSites.push({ id: site.id, name: site.name, region: site.region });
+      }
+    }
+
+    res.json({ sites: matchingSites, count: matchingSites.length });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: preview bulk assignment generation ────────────────────────
+const previewAssignmentsSchema = z.object({
+  testDefinitionId: z.string().uuid().optional(),
+  entityId: z.string().uuid().optional(),
+  siteIds: z.array(z.string().uuid()).optional(),
+});
+
+testsRouter.post('/definitions/preview-assignments', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const { testDefinitionId, entityId, siteIds } = previewAssignmentsSchema.parse(req.body);
+
+    const defWhere: Record<string, unknown> = { isActive: true };
+    if (testDefinitionId) defWhere.id = testDefinitionId;
+    const definitions = await TestDefinition.findAll({ where: defWhere });
+
+    const siteWhere: Record<string, unknown> = {};
+    if (siteIds && siteIds.length > 0) {
+      siteWhere.id = { [Op.in]: siteIds };
+    } else if (entityId) {
+      siteWhere.entityId = entityId;
+    }
+    const allSites = await Site.findAll({ where: siteWhere });
+
+    const preview: Array<{
+      siteId: string; siteName: string; testDefinitionId: string; testName: string;
+      periodStart: string; periodEnd: string; alreadyExists: boolean;
+    }> = [];
+
+    for (const site of allSites) {
+      const equipments = await Equipment.findAll({ where: { siteId: site.id } });
+
+      for (const def of definitions) {
+        if (!(await testEngine.isTestApplicable(def, site, equipments))) continue;
+
+        const bounds = testEngine.getPeriodBounds(def.frequency, new Date(), def.startDate);
+        if (!bounds) continue; // Pas encore démarré
+
+        const existing = await TestAssignment.findOne({
+          where: { siteId: site.id, testDefinitionId: def.id, periodStart: bounds.start },
+        });
+
+        preview.push({
+          siteId: site.id,
+          siteName: site.name,
+          testDefinitionId: def.id,
+          testName: def.name,
+          periodStart: bounds.start.toISOString(),
+          periodEnd: bounds.end.toISOString(),
+          alreadyExists: !!existing,
+        });
+      }
+    }
+
+    const newCount = preview.filter((p) => !p.alreadyExists).length;
+    const existingCount = preview.filter((p) => p.alreadyExists).length;
+
+    res.json({ preview, newCount, existingCount });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ─── Admin: generate bulk assignments ─────────────────────────────────
+testsRouter.post('/definitions/generate-assignments', authorize('icpe_admin', 'super_admin'), async (req, res, next) => {
+  try {
+    const { testDefinitionId, entityId, siteIds } = previewAssignmentsSchema.parse(req.body);
+
+    const defWhere: Record<string, unknown> = { isActive: true };
+    if (testDefinitionId) defWhere.id = testDefinitionId;
+    const definitions = await TestDefinition.findAll({ where: defWhere });
+
+    const siteWhere: Record<string, unknown> = {};
+    if (siteIds && siteIds.length > 0) {
+      siteWhere.id = { [Op.in]: siteIds };
+    } else if (entityId) {
+      siteWhere.entityId = entityId;
+    }
+    const allSites = await Site.findAll({ where: siteWhere });
+
+    let created = 0;
+
+    for (const site of allSites) {
+      const equipments = await Equipment.findAll({ where: { siteId: site.id } });
+
+      for (const def of definitions) {
+        if (!(await testEngine.isTestApplicable(def, site, equipments))) continue;
+
+        const bounds = testEngine.getPeriodBounds(def.frequency, new Date(), def.startDate);
+        if (!bounds) continue; // Pas encore démarré
+
+        const existing = await TestAssignment.findOne({
+          where: { siteId: site.id, testDefinitionId: def.id, periodStart: bounds.start },
+        });
+
+        if (!existing) {
+          await TestAssignment.create({
+            siteId: site.id,
+            testDefinitionId: def.id,
+            periodStart: bounds.start,
+            periodEnd: bounds.end,
+            dueDate: bounds.end,
+            status: 'pending',
+          });
+          created++;
+        }
+      }
+    }
+
+    res.json({ created });
   } catch (error) {
     next(error);
   }

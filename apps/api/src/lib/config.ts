@@ -18,6 +18,7 @@ const envSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().default('noreply@picoty.fr'),
+  INTERVENTION_EMAIL: z.string().email().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -57,4 +58,5 @@ export const config = {
     pass: env.SMTP_PASS,
     from: env.SMTP_FROM,
   },
+  interventionEmail: env.INTERVENTION_EMAIL,
 } as const;

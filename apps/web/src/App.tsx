@@ -18,6 +18,8 @@ const HistoryPage = lazy(() => import('./features/history/HistoryPage').then(m =
 const ConformityPage = lazy(() => import('./features/conformity/ConformityPage').then(m => ({ default: m.ConformityPage })));
 const TestReviewPage = lazy(() => import('./features/reviews/TestReviewPage').then(m => ({ default: m.TestReviewPage })));
 const UsersPage = lazy(() => import('./features/admin/UsersPage').then(m => ({ default: m.UsersPage })));
+const TestDefinitionsPage = lazy(() => import('./features/admin/test-definitions/TestDefinitionsPage').then(m => ({ default: m.TestDefinitionsPage })));
+const InterventionRequestPage = lazy(() => import('./features/interventions/InterventionRequestPage').then(m => ({ default: m.InterventionRequestPage })));
 
 function PageLoader() {
   return (
@@ -57,6 +59,7 @@ function App() {
           {isAdmin && <Route path="/sites" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SitesPage /></Suspense></ErrorBoundary>} />}
           <Route path="/sites/:id" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SiteDetailPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/admin/users" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><UsersPage /></Suspense></ErrorBoundary>} />}
+          {isAdmin && <Route path="/admin/tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><TestDefinitionsPage /></Suspense></ErrorBoundary>} />}
           <Route path="/documents" element={
             !isAdmin && defaultSiteId
               ? <Navigate to={`/documents/${defaultSiteId}`} replace />
@@ -66,6 +69,7 @@ function App() {
           <Route path="/history" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><HistoryPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/reviews" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><TestReviewPage /></Suspense></ErrorBoundary>} />}
           {isAdmin && <Route path="/conformity" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><ConformityPage /></Suspense></ErrorBoundary>} />}
+          <Route path="/interventions/new" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><InterventionRequestPage /></Suspense></ErrorBoundary>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

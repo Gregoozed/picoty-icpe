@@ -92,8 +92,18 @@ export const testEngine = {
   /**
    * Calcule les bornes de période pour une fréquence donnée.
    */
-  getPeriodBounds(frequency: string, referenceDate: Date = new Date()): { start: Date; end: Date } {
+  /**
+   * Calcule les bornes de période pour une fréquence donnée.
+   * Si startDate est fourni et que la référence est avant, retourne null (pas encore démarré).
+   */
+  getPeriodBounds(frequency: string, referenceDate: Date = new Date(), startDate?: string | null): { start: Date; end: Date } | null {
     const d = new Date(referenceDate);
+
+    // Si une date d'échéance est définie et qu'on est avant, pas de période
+    if (startDate) {
+      const anchor = new Date(startDate + 'T00:00:00');
+      if (d < anchor) return null;
+    }
 
     switch (frequency) {
       case 'weekly': {
@@ -130,7 +140,9 @@ export const testEngine = {
     let created = 0;
 
     for (const td of applicableTests) {
-      const { start, end } = this.getPeriodBounds(td.frequency, referenceDate);
+      const bounds = this.getPeriodBounds(td.frequency, referenceDate, td.startDate);
+      if (!bounds) continue; // Pas encore démarré
+      const { start, end } = bounds;
 
       const existing = await TestAssignment.findOne({
         where: {

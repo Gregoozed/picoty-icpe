@@ -89,6 +89,18 @@ body {
   animation: slide-in-left 0.2s ease-out;
 }
 
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(2%, 3%) scale(1.02); }
+  50% { transform: translate(-1%, 5%) scale(0.98); }
+  75% { transform: translate(3%, -2%) scale(1.01); }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Leaflet popup — clean modern look */
 .leaflet-popup-content-wrapper {
   border-radius: 16px !important;

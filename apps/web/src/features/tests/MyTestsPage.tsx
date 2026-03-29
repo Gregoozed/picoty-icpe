@@ -37,11 +37,13 @@ interface TestAssignment {
 }
 
 export function MyTestsPage() {
-  const { isAdmin } = useAppContext();
+  const { userSites } = useAppContext();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
   const [activeTestId, setActiveTestId] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'weekly' | 'monthly' | 'quarterly' | 'annual'>('all');
+  const [siteFilter, setSiteFilter] = useState<string>('all');
+  const hasMultipleSites = userSites.length > 1;
 
   const { data: testsData, isLoading: loading, isError, refetch } = useQuery({
     queryKey: ['my-tests'],
@@ -73,7 +75,11 @@ export function MyTestsPage() {
 
   if (isError) return <ErrorState onRetry={refetch} />;
 
-  const filtered = filter === 'all' ? tests : tests.filter((t) => t.testDefinition.frequency === filter);
+  const filtered = tests.filter((t) => {
+    if (filter !== 'all' && t.testDefinition.frequency !== filter) return false;
+    if (siteFilter !== 'all' && t.site.id !== siteFilter) return false;
+    return true;
+  });
   const overdue = filtered.filter((t) => t.status === 'overdue');
   const pending = filtered.filter((t) => t.status === 'pending');
 
@@ -88,6 +94,20 @@ export function MyTestsPage() {
     <>
       <div className="space-y-4">
         <h1 className="text-2xl font-bold text-white">Mes tests</h1>
+
+        {/* Site filter (multi-site users only) */}
+        {hasMultipleSites && tests.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-1">
+            <FilterChip active={siteFilter === 'all'} onClick={() => setSiteFilter('all')} label={`Toutes les stations (${tests.length})`} />
+            {userSites.map((site) => {
+              const count = tests.filter((t) => t.site.id === site.id).length;
+              if (count === 0) return null;
+              return (
+                <FilterChip key={site.id} active={siteFilter === site.id} onClick={() => setSiteFilter(site.id)} label={`${site.name} (${count})`} />
+              );
+            })}
+          </div>
+        )}
 
         {/* Frequency filter tabs */}
         {tests.length > 0 && (
@@ -123,7 +143,7 @@ export function MyTestsPage() {
                 </h2>
                 <div className="space-y-3">
                   {overdue.map((test) => (
-                    <TestCard key={test.id} test={test} onOpen={() => setActiveTestId(test.id)} showSite={isAdmin} />
+                    <TestCard key={test.id} test={test} onOpen={() => setActiveTestId(test.id)} showSite />
                   ))}
                 </div>
               </div>
@@ -136,7 +156,7 @@ export function MyTestsPage() {
                 </h2>
                 <div className="space-y-3">
                   {pending.map((test) => (
-                    <TestCard key={test.id} test={test} onOpen={() => setActiveTestId(test.id)} showSite={isAdmin} />
+                    <TestCard key={test.id} test={test} onOpen={() => setActiveTestId(test.id)} showSite />
                   ))}
                 </div>
               </div>

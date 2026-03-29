@@ -405,7 +405,10 @@ function WeeklyTests({ tests }: { tests: TestAssignment[] }) {
                   className="flex items-center gap-3 hover:bg-white/5 rounded-lg px-2 py-1.5 -mx-2 transition-colors"
                 >
                   <div className={`w-2 h-2 rounded-full shrink-0 ${t.status === 'overdue' ? 'bg-status-nok' : 'bg-status-pending'}`} />
-                  <span className="text-sm text-white truncate flex-1">{t.testDefinition.name}</span>
+                  <div className="flex-1 min-w-0">
+                    <span className="text-sm text-white truncate block">{t.testDefinition.name}</span>
+                    <span className="text-xs text-white/40">{t.site.name}</span>
+                  </div>
                   <FrequencyBadge frequency={t.testDefinition.frequency} />
                 </Link>
               ))}

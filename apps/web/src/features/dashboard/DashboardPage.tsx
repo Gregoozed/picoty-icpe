@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { Clock, FolderOpen, Calendar, ArrowRight, ChevronRight, CheckCircle2, AlertTriangle, BarChart3, MapPin, FileWarning } from 'lucide-react';
@@ -157,12 +158,15 @@ interface UserDashboardProps {
 }
 
 function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
+  const [siteFilter, setSiteFilter] = useState<string>('all');
+  const hasMultipleSites = userSites.length > 1;
+
   const { data: testsData, isLoading: loading, isError: isErrorTests, refetch: refetchTests } = useQuery({
     queryKey: ['my-tests'],
     queryFn: () => api.get('/tests/my-tests').then(r => r.data),
     staleTime: 30_000, // 30s
   });
-  const tests: TestAssignment[] = testsData?.tests ?? [];
+  const allTests: TestAssignment[] = testsData?.tests ?? [];
 
   if (loading) {
     return <CardListSkeleton count={5} />;
@@ -170,10 +174,12 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
 
   if (isErrorTests) return <ErrorState onRetry={refetchTests} />;
 
+  const tests = siteFilter === 'all' ? allTests : allTests.filter((t) => t.site.id === siteFilter);
   const overdue = tests.filter((t) => t.status === 'overdue');
   const pending = tests.filter((t) => t.status === 'pending');
   const nextTest = overdue[0] ?? pending[0];
   const defaultSiteId = userSites.length === 1 ? userSites[0].id : undefined;
+  const activeSiteId = siteFilter !== 'all' ? siteFilter : defaultSiteId;
 
   const daysUntil = (dateStr: string) => {
     const diff = Math.ceil((new Date(dateStr).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
@@ -200,6 +206,37 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
         )}
       </div>
 
+      {/* Site filter (multi-site users) */}
+      {hasMultipleSites && allTests.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setSiteFilter('all')}
+            className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+              siteFilter === 'all' ? 'bg-picoty-red text-white' : 'bg-white/10 text-gray-300 hover:ring-1 hover:ring-picoty-red/30'
+            }`}
+          >
+            Toutes ({allTests.length})
+          </button>
+          {userSites.map((site) => {
+            const count = allTests.filter((t) => t.site.id === site.id).length;
+            if (count === 0) return null;
+            return (
+              <button
+                key={site.id}
+                type="button"
+                onClick={() => setSiteFilter(site.id)}
+                className={`shrink-0 px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                  siteFilter === site.id ? 'bg-picoty-red text-white' : 'bg-white/10 text-gray-300 hover:ring-1 hover:ring-picoty-red/30'
+                }`}
+              >
+                {site.name} ({count})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* CTA: next test — accent card */}
       {nextTest && (
         <Link
@@ -217,7 +254,7 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
               </p>
               <p className="text-lg font-bold truncate mt-1">{nextTest.testDefinition.name}</p>
               <p className="text-sm opacity-80 mt-0.5">
-                {daysUntil(nextTest.dueDate)}
+                {nextTest.site.name} · {daysUntil(nextTest.dueDate)}
               </p>
             </div>
             <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center shrink-0">
@@ -247,7 +284,7 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
       <WeeklyTests tests={tests} />
 
       {/* Documents VP expirants */}
-      <ExpiringVpDocs siteIds={userSites.map((s) => s.id)} />
+      <ExpiringVpDocs siteIds={activeSiteId ? [activeSiteId] : userSites.map((s) => s.id)} />
 
       {/* Tasks list — dark card */}
       {tests.length > 0 && (
@@ -278,7 +315,7 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
                       <FrequencyBadge frequency={test.testDefinition.frequency} />
                     </div>
                     <span className={`text-xs font-medium ${isOverdue ? 'text-red-600' : 'text-white/60'}`}>
-                      {daysUntil(test.dueDate)}
+                      {test.site.name} · {daysUntil(test.dueDate)}
                     </span>
                   </div>
                   <ChevronRight className="w-5 h-5 text-white/40 shrink-0" />

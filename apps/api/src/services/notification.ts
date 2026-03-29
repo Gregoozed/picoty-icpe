@@ -1,6 +1,6 @@
 import { Op } from 'sequelize';
 import nodemailer from 'nodemailer';
-import { Notification, TestAssignment, TestDefinition, Site, User, UserSite } from '../db/models/index.js';
+import { Notification, TestAssignment, TestDefinition, Site, User, UserSite, Document, DocumentSlot } from '../db/models/index.js';
 import { emailTemplates } from './email-templates.js';
 import { config } from '../lib/config.js';
 import { logger } from '../lib/logger.js';
@@ -264,10 +264,130 @@ export const notificationService = {
     }
 
     // Send immediately
-    this.sendPendingNotifications().catch(() => {});
+    this.sendPendingNotifications().catch((err) => logger.warn('Failed to send pending notifications', { error: err }));
 
     logger.info(`Manual reminder sent for test ${assignmentId} to ${userIds.length} users by ${adminName}`);
     return userIds.length;
+  },
+
+  /**
+   * Create reminders for VP documents expiring within 30 days.
+   */
+  async createVpExpiringSoonReminders(): Promise<number> {
+    const now = new Date();
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+
+    const expiringDocs = await Document.findAll({
+      where: {
+        expiresAt: { [Op.between]: [now, thirtyDaysFromNow] },
+      },
+      include: [
+        { model: DocumentSlot, as: 'slot', where: { slotType: 'vp' }, attributes: ['id', 'name'] },
+        { model: Site, as: 'site', attributes: ['id', 'name'] },
+      ],
+    });
+
+    let created = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (const doc of expiringDocs) {
+      const site = doc.get('site') as Site;
+      const expiresAt = new Date(doc.expiresAt!).toLocaleDateString('fr-FR');
+
+      const userIds = await getUserIdsForSite(doc.siteId);
+      const admins = await User.findAll({
+        where: { role: 'super_admin', isActive: true },
+        attributes: ['id'],
+      });
+      const allUserIds = [...new Set([...userIds, ...admins.map((a) => a.id)])];
+
+      for (const userId of allUserIds) {
+        const existing = await Notification.findOne({
+          where: {
+            userId,
+            type: 'vp_expiring_soon',
+            relatedId: doc.id,
+            createdAt: { [Op.gte]: today },
+          },
+        });
+
+        if (!existing) {
+          const tpl = emailTemplates.vpExpiringSoon(doc.name, site.name, expiresAt);
+          await this.createNotification({
+            userId,
+            type: 'vp_expiring_soon',
+            subject: tpl.subject,
+            body: tpl.html,
+            relatedId: doc.id,
+          });
+          created++;
+        }
+      }
+    }
+
+    logger.info(`Created ${created} VP expiring-soon reminders`);
+    return created;
+  },
+
+  /**
+   * Create reminders for VP documents that have expired.
+   */
+  async createVpExpiredReminders(): Promise<number> {
+    const now = new Date();
+
+    const expiredDocs = await Document.findAll({
+      where: {
+        expiresAt: { [Op.lt]: now },
+      },
+      include: [
+        { model: DocumentSlot, as: 'slot', where: { slotType: 'vp' }, attributes: ['id', 'name'] },
+        { model: Site, as: 'site', attributes: ['id', 'name'] },
+      ],
+    });
+
+    let created = 0;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (const doc of expiredDocs) {
+      const site = doc.get('site') as Site;
+      const expiredAt = new Date(doc.expiresAt!).toLocaleDateString('fr-FR');
+
+      const userIds = await getUserIdsForSite(doc.siteId);
+      const admins = await User.findAll({
+        where: { role: 'super_admin', isActive: true },
+        attributes: ['id'],
+      });
+      const allUserIds = [...new Set([...userIds, ...admins.map((a) => a.id)])];
+
+      for (const userId of allUserIds) {
+        const existing = await Notification.findOne({
+          where: {
+            userId,
+            type: 'vp_expired',
+            relatedId: doc.id,
+            createdAt: { [Op.gte]: today },
+          },
+        });
+
+        if (!existing) {
+          const tpl = emailTemplates.vpExpired(doc.name, site.name, expiredAt);
+          await this.createNotification({
+            userId,
+            type: 'vp_expired',
+            subject: tpl.subject,
+            body: tpl.html,
+            relatedId: doc.id,
+          });
+          created++;
+        }
+      }
+    }
+
+    logger.info(`Created ${created} VP expired reminders`);
+    return created;
   },
 
   /**

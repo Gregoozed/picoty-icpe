@@ -39,7 +39,7 @@ sitesRouter.get('/', async (req, res, next) => {
 // Get site detail
 sitesRouter.get('/:id', requireSiteAccess('id'), async (req, res, next) => {
   try {
-    const site = await Site.findByPk(req.params.id, {
+    const site = await Site.findByPk(req.params.id as string, {
       include: [
         { model: Equipment, as: 'equipments' },
         {

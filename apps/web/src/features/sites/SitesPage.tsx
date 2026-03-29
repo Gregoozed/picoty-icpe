@@ -126,7 +126,7 @@ export function SitesPage() {
 
           {filtered.length === 0 ? (
             <p className="text-sm text-white/60 text-center py-8">
-              {sites.length === 0 ? 'Aucun site assigne.' : 'Aucun site trouve'}
+              {sites.length === 0 ? 'Aucun site assigné.' : 'Aucun site trouvé'}
             </p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">

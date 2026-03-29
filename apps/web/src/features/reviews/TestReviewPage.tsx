@@ -227,7 +227,7 @@ export function TestReviewPage() {
               </div>
             </div>
 
-            {/* Commentaire operateur */}
+            {/* Commentaire opérateur */}
             {detail.comment && (
               <div className="flex items-start gap-4">
                 <div className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center shrink-0">
@@ -243,7 +243,7 @@ export function TestReviewPage() {
         </div>
 
         {/* Questions & Responses */}
-        <h2 className="text-lg font-bold text-white">Reponses</h2>
+        <h2 className="text-lg font-bold text-white">Réponses</h2>
 
         <div className="space-y-3">
           {sortedResponses.map((r, idx) => {
@@ -272,10 +272,10 @@ export function TestReviewPage() {
                   </span>
                 </div>
 
-                {/* Note operateur */}
+                {/* Note opérateur */}
                 {r.note && (
                   <div className="ml-10 px-3 py-2 rounded-lg bg-status-nok/5 border border-status-nok/10">
-                    <p className="text-xs font-semibold text-status-nok mb-0.5">Note operateur</p>
+                    <p className="text-xs font-semibold text-status-nok mb-0.5">Note opérateur</p>
                     <p className="text-sm">{r.note}</p>
                   </div>
                 )}
@@ -285,7 +285,7 @@ export function TestReviewPage() {
                   <div className="ml-10">
                     <img
                       src={r.attachmentUrl}
-                      alt="Piece jointe"
+                      alt="Pièce jointe"
                       className="w-32 h-24 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-80 transition-opacity"
                       onClick={() => {
                         if (r.attachmentUrl!.endsWith('.pdf')) {
@@ -431,7 +431,7 @@ export function TestReviewPage() {
             )}
             {siteDropdownOpen && filterSiteQuery && siteSuggestions.length === 0 && (
               <div className="absolute z-20 top-full mt-1 left-0 w-64 rounded-lg border border-white/10 bg-surface-card shadow-xl px-3 py-2 text-sm text-white/40">
-                Aucun site trouve
+                Aucun site trouvé
               </div>
             )}
           </div>

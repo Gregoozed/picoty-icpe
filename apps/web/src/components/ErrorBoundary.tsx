@@ -26,7 +26,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <AlertTriangle className="w-12 h-12 text-status-nok" />
           <h2 className="text-lg font-semibold text-white">Une erreur est survenue</h2>
           <p className="text-sm text-white/60 text-center max-w-sm">
-            Cette page a rencontre un probleme. Rechargez pour reessayer.
+            Cette page a rencontré un problème. Rechargez pour réessayer.
           </p>
           <button
             type="button"

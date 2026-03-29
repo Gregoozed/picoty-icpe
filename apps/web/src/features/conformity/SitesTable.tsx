@@ -68,7 +68,7 @@ export function SitesTable({
         ))}
       </div>
       {paginatedSites.length === 0 && (
-        <p className="text-sm text-white/60 text-center py-4">Aucun site trouve</p>
+        <p className="text-sm text-white/60 text-center py-4">Aucun site trouvé</p>
       )}
       {totalSitePages > 1 && <Pagination page={sitePage} total={totalSitePages} onChange={setSitePage} />}
     </>

@@ -45,6 +45,7 @@ export function QuestionForm({
   const [date, setDate] = useState(() => new Date().toISOString().split('T')[0]!);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [step, setStep] = useState<'questions' | 'summary'>('questions');
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null);
@@ -68,6 +69,7 @@ export function QuestionForm({
 
   const handleSubmit = async () => {
     setSubmitting(true);
+    setSubmitError(null);
     try {
       const res = await api.post(`/tests/${testId}/complete`, {
         controlDate: new Date(date).toISOString(),
@@ -110,8 +112,10 @@ export function QuestionForm({
           } catch { break; }
         }
       }
-    } catch {
-      // handled by interceptor
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { error?: { message?: string } } } })
+        .response?.data?.error?.message ?? 'Erreur lors de l\'enregistrement du test';
+      setSubmitError(message);
     } finally {
       setSubmitting(false);
     }
@@ -300,7 +304,7 @@ export function QuestionForm({
                         value={r.note}
                         onChange={(e) => setNote(q.id, e.target.value)}
                         rows={2}
-                        placeholder="Decrivez la non-conformite..."
+                        placeholder="Décrivez la non-conformité..."
                         className="w-full px-3 py-2.5 rounded-lg border border-[#2a2a2a] bg-surface-elevated text-white focus:outline-none focus:ring-2 focus:ring-picoty-red/50 text-sm resize-none"
                       />
                     </div>
@@ -330,13 +334,13 @@ export function QuestionForm({
                           <div className="relative rounded-lg overflow-hidden">
                             <img
                               src={URL.createObjectURL(r.attachment)}
-                              alt="Piece jointe"
+                              alt="Pièce jointe"
                               className="w-full h-40 object-cover rounded-lg"
                             />
                             <button
                               type="button"
                               onClick={() => setAttachment(q.id, null)}
-                              aria-label="Supprimer la piece jointe"
+                              aria-label="Supprimer la pièce jointe"
                               className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
                             >
                               <X className="w-4 h-4" />
@@ -368,7 +372,7 @@ export function QuestionForm({
             {/* Date */}
             <div>
               <label className="block text-sm font-medium text-white/60 mb-1">
-                Date de controle
+                Date de contrôle
               </label>
               <DatePicker
                 value={date}
@@ -378,7 +382,7 @@ export function QuestionForm({
                 maxDate={periodEnd.split('T')[0]}
               />
               <p className="text-xs text-white/40 mt-1.5">
-                Periode {frequency === 'weekly' ? 'hebdomadaire' : frequency === 'monthly' ? 'mensuelle' : frequency === 'annual' ? 'annuelle' : frequency} : {new Date(periodStart).toLocaleDateString('fr-FR')} — {new Date(periodEnd).toLocaleDateString('fr-FR')}
+                Période {frequency === 'weekly' ? 'hebdomadaire' : frequency === 'monthly' ? 'mensuelle' : frequency === 'annual' ? 'annuelle' : frequency} : {new Date(periodStart).toLocaleDateString('fr-FR')} — {new Date(periodEnd).toLocaleDateString('fr-FR')}
               </p>
             </div>
 
@@ -428,7 +432,11 @@ export function QuestionForm({
       </div>
 
       {/* Bottom action bar */}
-      <div className="fixed bottom-0 inset-x-0 bg-surface-card/95 backdrop-blur-sm border-t border-[#2a2a2a] px-4 py-3 flex items-center justify-between z-10">
+      <div className="fixed bottom-0 inset-x-0 bg-surface-card/95 backdrop-blur-sm border-t border-[#2a2a2a] px-4 py-3 z-10 space-y-2">
+        {submitError && (
+          <div className="bg-status-nok/10 text-status-nok text-sm px-3 py-2 rounded-lg">{submitError}</div>
+        )}
+        <div className="flex items-center justify-between">
         <div className="text-sm text-white/60">
           {step === 'questions' ? (
             <>{answeredCount}/{sorted.length} repondu{answeredCount > 1 ? 's' : ''}</>
@@ -461,6 +469,7 @@ export function QuestionForm({
             Valider le test
           </Button>
         )}
+        </div>
       </div>
     </div>
   );

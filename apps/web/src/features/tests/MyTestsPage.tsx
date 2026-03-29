@@ -111,7 +111,7 @@ export function MyTestsPage() {
         {filtered.length === 0 ? (
           <Card>
             <p className="text-gray-500 text-center py-8">
-              {tests.length === 0 ? 'Aucun test en attente. Tout est a jour !' : 'Aucun test pour cette frequence'}
+              {tests.length === 0 ? 'Aucun test en attente. Tout est à jour !' : 'Aucun test pour cette fréquence'}
             </p>
           </Card>
         ) : (
@@ -132,7 +132,7 @@ export function MyTestsPage() {
             {pending.length > 0 && (
               <div>
                 <h2 className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-3">
-                  A realiser ({pending.length})
+                  À réaliser ({pending.length})
                 </h2>
                 <div className="space-y-3">
                   {pending.map((test) => (

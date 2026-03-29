@@ -149,8 +149,8 @@ export function SiteDetailPage() {
       {/* KPI strip */}
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <KpiCard icon={<RingGauge value={stats.conformityRate} color={stats.conformityRate >= 80 ? '#22C55E' : stats.conformityRate >= 50 ? '#F59E0B' : '#EF4444'} />} label="Conformite" value={`${stats.conformityRate}%`} valueColor={stats.conformityRate >= 80 ? 'text-status-ok' : stats.conformityRate >= 50 ? 'text-status-pending' : 'text-status-nok'} />
-          <KpiCard icon={<RingGauge value={stats.completionRate} color="#C8102E" />} label="Completion" value={`${stats.completionRate}%`} valueColor="text-white" />
+          <KpiCard icon={<RingGauge value={stats.conformityRate} color={stats.conformityRate >= 80 ? '#22C55E' : stats.conformityRate >= 50 ? '#F59E0B' : '#EF4444'} />} label="Conformité" value={`${stats.conformityRate}%`} valueColor={stats.conformityRate >= 80 ? 'text-status-ok' : stats.conformityRate >= 50 ? 'text-status-pending' : 'text-status-nok'} />
+          <KpiCard icon={<RingGauge value={stats.completionRate} color="#C8102E" />} label="Complétion" value={`${stats.completionRate}%`} valueColor="text-white" />
           <KpiCard icon={<AlertTriangle className="w-5 h-5 text-status-nok" />} label="En retard" value={String(stats.overdue)} valueColor={stats.overdue > 0 ? 'text-status-nok' : 'text-white/40'} />
           <KpiCard icon={<ClipboardCheck className="w-5 h-5 text-white/40" />} label="Tests" value={`${stats.ok + stats.nok} / ${stats.total}`} valueColor="text-white" />
         </div>

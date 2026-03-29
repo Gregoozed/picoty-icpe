@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import {
-  Loader2, MapPin, Clock, AlertTriangle, Mail, Check, ChevronLeft, FileText,
+  Loader2, MapPin, Clock, AlertTriangle, Mail, Check, ChevronLeft,
 } from 'lucide-react';
 import { Card } from '../../components/ui/CardLegacy';
 import { Dropdown } from '../../components/ui/Dropdown';
@@ -52,8 +52,8 @@ export function PendingTestsPage() {
   const [filterStatus, setFilterStatus] = useState('');
   const [filterFrequency, setFilterFrequency] = useState('');
   const [filterSiteId, setFilterSiteId] = useState('');
-  const [filterDateFrom, setFilterDateFrom] = useState<Date | undefined>();
-  const [filterDateTo, setFilterDateTo] = useState<Date | undefined>();
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
   const [selectedTestId, setSelectedTestId] = useState<string | null>(null);
   const [detail, setDetail] = useState<TestDetailData | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
@@ -69,7 +69,7 @@ export function PendingTestsPage() {
   const sites = isAdmin ? (sitesData ?? []) : userSites.map((s) => ({ id: s.id, name: s.name, region: null }));
 
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['pending-tests', page, filterStatus, filterFrequency, filterSiteId, filterDateFrom?.toISOString(), filterDateTo?.toISOString()],
+    queryKey: ['pending-tests', page, filterStatus, filterFrequency, filterSiteId, filterDateFrom, filterDateTo],
     queryFn: () => {
       const params = new URLSearchParams();
       params.set('page', String(page));
@@ -77,8 +77,8 @@ export function PendingTestsPage() {
       if (filterStatus) params.set('status', filterStatus);
       if (filterFrequency) params.set('frequency', filterFrequency);
       if (filterSiteId) params.set('siteId', filterSiteId);
-      if (filterDateFrom) params.set('dateFrom', filterDateFrom.toISOString());
-      if (filterDateTo) params.set('dateTo', filterDateTo.toISOString());
+      if (filterDateFrom) params.set('dateFrom', filterDateFrom);
+      if (filterDateTo) params.set('dateTo', filterDateTo);
       return api.get(`/tests/pending?${params}`).then((r) => r.data);
     },
     staleTime: 30_000,
@@ -92,8 +92,8 @@ export function PendingTestsPage() {
     setFilterStatus('');
     setFilterFrequency('');
     setFilterSiteId('');
-    setFilterDateFrom(undefined);
-    setFilterDateTo(undefined);
+    setFilterDateFrom('');
+    setFilterDateTo('');
     setPage(1);
   };
 
@@ -184,7 +184,7 @@ export function PendingTestsPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">{q.label}</p>
-                <p className="text-[11px] text-white/30 mt-1">Reponse attendue : {q.expectedAnswer}</p>
+                <p className="text-[11px] text-white/30 mt-1">Réponse attendue : {q.expectedAnswer}</p>
               </div>
             </Card>
           ))}
@@ -197,7 +197,7 @@ export function PendingTestsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-white">Tests a realiser</h1>
+        <h1 className="text-2xl font-bold text-white">Tests à réaliser</h1>
         {pagination.total > 0 && (
           <span className="text-sm text-white/40">{pagination.total} test{pagination.total > 1 ? 's' : ''}</span>
         )}

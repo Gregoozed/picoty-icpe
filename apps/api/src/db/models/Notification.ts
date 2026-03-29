@@ -1,4 +1,4 @@
-import { DataTypes, Model } from 'sequelize';
+import { DataTypes, Model, type Optional } from 'sequelize';
 import { sequelize } from '../index.js';
 
 export interface NotificationAttributes {
@@ -16,7 +16,9 @@ export interface NotificationAttributes {
   createdAt: Date;
 }
 
-export class Notification extends Model<NotificationAttributes> implements NotificationAttributes {
+type NotificationCreation = Optional<NotificationAttributes, 'id' | 'status' | 'retryCount' | 'sentAt' | 'isRead' | 'readAt' | 'createdAt'>;
+
+export class Notification extends Model<NotificationAttributes, NotificationCreation> implements NotificationAttributes {
   declare id: string;
   declare userId: string;
   declare type: string;

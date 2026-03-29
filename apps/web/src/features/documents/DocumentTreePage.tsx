@@ -197,7 +197,9 @@ export function DocumentTreePage() {
       // Refresh
       queryClient.invalidateQueries({ queryKey: ['document-slots', selectedFolderId] });
       queryClient.invalidateQueries({ queryKey: ['document-tree', selectedSiteId] });
-    } catch {}
+    } catch {
+      // 401 handled by axios interceptor; other errors are non-critical
+    }
   };
 
   const handleViewOrDownload = (docId: string, filename: string, mimeType: string) => {

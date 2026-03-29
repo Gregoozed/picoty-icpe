@@ -243,7 +243,7 @@ export function HistoryPage() {
         {/* Responses */}
         {sortedResponses.length > 0 && (
           <>
-            <h2 className="text-base font-bold text-white">Reponses ({sortedResponses.length})</h2>
+            <h2 className="text-base font-bold text-white">Réponses ({sortedResponses.length})</h2>
             <div className="space-y-2">
               {sortedResponses.map((r, idx) => (
                 <Card key={r.id} className="space-y-2.5">
@@ -264,13 +264,13 @@ export function HistoryPage() {
 
                   {/* Operator answer */}
                   {r.answer && (
-                    <p className="ml-8.5 text-sm text-white/50">Reponse : <span className="text-white/70">{r.answer}</span></p>
+                    <p className="ml-8.5 text-sm text-white/50">Réponse : <span className="text-white/70">{r.answer}</span></p>
                   )}
 
                   {/* Operator note */}
                   {r.note && (
                     <div className="ml-8.5 px-3 py-2 rounded-lg bg-status-nok/5 border border-status-nok/10">
-                      <p className="text-[11px] font-semibold text-status-nok mb-0.5">Note operateur</p>
+                      <p className="text-[11px] font-semibold text-status-nok mb-0.5">Note opérateur</p>
                       <p className="text-sm text-white/70">{r.note}</p>
                     </div>
                   )}
@@ -288,7 +288,7 @@ export function HistoryPage() {
                     <div className="ml-8.5">
                       <img
                         src={r.attachmentUrl}
-                        alt="Piece jointe"
+                        alt="Pièce jointe"
                         className="w-28 h-20 object-cover rounded-lg border border-white/10 cursor-pointer hover:opacity-80 transition-opacity"
                         onClick={() => {
                           if (r.attachmentUrl!.endsWith('.pdf')) {
@@ -301,7 +301,7 @@ export function HistoryPage() {
 
                   {/* Unsatisfactory flag */}
                   {r.isUnsatisfactory && (
-                    <p className="ml-8.5 text-[11px] text-status-nok font-medium">Marque non satisfaisant par l'admin</p>
+                    <p className="ml-8.5 text-[11px] text-status-nok font-medium">Marqué non satisfaisant par l'admin</p>
                   )}
                 </Card>
               ))}
@@ -312,7 +312,7 @@ export function HistoryPage() {
         {/* No responses (pending/overdue test) */}
         {sortedResponses.length === 0 && (detail.status === 'pending' || detail.status === 'overdue') && (
           <Card>
-            <p className="text-white/40 text-center py-6 text-sm">Ce test n'a pas encore ete realise</p>
+            <p className="text-white/40 text-center py-6 text-sm">Ce test n'a pas encore été réalisé</p>
           </Card>
         )}
 
@@ -357,7 +357,7 @@ export function HistoryPage() {
           />
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-white/40 shrink-0">Periode</span>
+          <span className="text-xs text-white/40 shrink-0">Période</span>
           <div className="flex-1">
             <DatePicker
               value={filterDateFrom}
@@ -394,7 +394,7 @@ export function HistoryPage() {
         </div>
       ) : tests.length === 0 ? (
         <Card>
-          <p className="text-white/60 text-center py-8">Aucun resultat</p>
+          <p className="text-white/60 text-center py-8">Aucun résultat</p>
         </Card>
       ) : (
         <div className="space-y-1.5">

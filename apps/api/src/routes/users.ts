@@ -4,6 +4,7 @@ import { Op } from 'sequelize';
 import { User, Site, Entity } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { AppError } from '../middleware/error-handler.js';
+import { auditService } from '../services/audit.js';
 
 export const usersRouter = Router();
 
@@ -66,7 +67,7 @@ usersRouter.get('/:id', async (req, res, next) => {
       ],
     });
 
-    if (!user) throw new AppError(404, 'Utilisateur non trouve');
+    if (!user) throw new AppError(404, 'Utilisateur non trouvé');
     res.json({ user });
   } catch (error) {
     next(error);
@@ -84,14 +85,23 @@ usersRouter.put('/:id/entity', async (req, res, next) => {
     const { entityId } = setEntitySchema.parse(req.body);
 
     const user = await User.findByPk(userId);
-    if (!user) throw new AppError(404, 'Utilisateur non trouve');
+    if (!user) throw new AppError(404, 'Utilisateur non trouvé');
 
     if (entityId) {
       const entity = await Entity.findByPk(entityId);
-      if (!entity) throw new AppError(404, 'Entite non trouvee');
+      if (!entity) throw new AppError(404, 'Entité non trouvée');
     }
 
     await user.update({ entityId });
+
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'user_updated',
+      entityType: 'User',
+      entityId: userId,
+      details: { field: 'entityId', entityId },
+      ipAddress: req.ip,
+    });
 
     const updated = await User.findByPk(userId, {
       attributes: ['id', 'email', 'name', 'role', 'isActive', 'entityId'],

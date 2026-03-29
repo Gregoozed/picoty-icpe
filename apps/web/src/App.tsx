@@ -20,6 +20,7 @@ const TestReviewPage = lazy(() => import('./features/reviews/TestReviewPage').th
 const UsersPage = lazy(() => import('./features/admin/UsersPage').then(m => ({ default: m.UsersPage })));
 const TestDefinitionsPage = lazy(() => import('./features/admin/test-definitions/TestDefinitionsPage').then(m => ({ default: m.TestDefinitionsPage })));
 const InterventionRequestPage = lazy(() => import('./features/interventions/InterventionRequestPage').then(m => ({ default: m.InterventionRequestPage })));
+const AuditPage = lazy(() => import('./features/admin/AuditPage').then(m => ({ default: m.AuditPage })));
 
 function PageLoader() {
   return (
@@ -60,6 +61,7 @@ function App() {
           <Route path="/sites/:id" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SiteDetailPage /></Suspense></ErrorBoundary>} />
           {isAdmin && <Route path="/admin/users" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><UsersPage /></Suspense></ErrorBoundary>} />}
           {isAdmin && <Route path="/admin/tests" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><TestDefinitionsPage /></Suspense></ErrorBoundary>} />}
+          {isAdmin && <Route path="/admin/audit" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><AuditPage /></Suspense></ErrorBoundary>} />}
           <Route path="/documents" element={
             !isAdmin && defaultSiteId
               ? <Navigate to={`/documents/${defaultSiteId}`} replace />

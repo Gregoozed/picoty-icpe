@@ -129,7 +129,7 @@ export function UsersPage() {
       {loading ? (
         <CardListSkeleton count={8} />
       ) : filtered.length === 0 ? (
-        <p className="text-sm text-white/60 text-center py-8">Aucun utilisateur trouve</p>
+        <p className="text-sm text-white/60 text-center py-8">Aucun utilisateur trouvé</p>
       ) : (
         <div className="space-y-1">
           {paginated.map((user) => {

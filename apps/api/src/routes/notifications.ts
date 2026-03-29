@@ -48,7 +48,7 @@ notificationsRouter.patch('/:id/read', async (req, res, next) => {
     const notif = await Notification.findOne({
       where: { id: req.params.id, userId: req.user!.userId },
     });
-    if (!notif) throw new AppError(404, 'Notification non trouvee');
+    if (!notif) throw new AppError(404, 'Notification non trouvée');
 
     await notif.update({ isRead: true, readAt: new Date() });
     res.json({ notification: notif });

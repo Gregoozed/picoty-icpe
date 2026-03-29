@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, MapPin, Building2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { ROLE_LABELS } from '../../types/constants';
@@ -30,11 +30,22 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(user.entityId);
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setSelectedEntityId(user.entityId);
     setDirty(false);
   }, [user.id]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    panelRef.current?.focus();
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const handleEntityChange = (entityId: string) => {
     setSelectedEntityId(entityId || null);
@@ -43,12 +54,15 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
       await api.put(`/users/${user.id}/entity`, { entityId: selectedEntityId });
       setDirty(false);
       onUpdated();
-    } catch {
-      // ignore
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { error?: { message?: string } } } })
+        .response?.data?.error?.message ?? 'Erreur lors de la sauvegarde';
+      setSaveError(message);
     } finally {
       setSaving(false);
     }
@@ -60,7 +74,7 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
       <div className="fixed inset-0 bg-black/40 z-50" onClick={onClose} />
 
       {/* Panel */}
-      <div className="fixed inset-y-0 right-0 w-full sm:w-96 bg-surface-card z-50 shadow-xl ring-1 ring-white/10 flex flex-col animate-slide-in">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Détail utilisateur" tabIndex={-1} className="fixed inset-y-0 right-0 w-full sm:w-96 bg-surface-card z-50 shadow-xl ring-1 ring-white/10 flex flex-col animate-slide-in">
         {/* Header */}
         <div className="px-5 py-4 border-b border-[#2a2a2a] flex items-center justify-between">
           <h2 className="text-lg font-semibold text-white">Detail utilisateur</h2>
@@ -95,7 +109,7 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
               </div>
               {user.lastLogin && (
                 <div className="col-span-2">
-                  <p className="text-gray-400">Derniere connexion</p>
+                  <p className="text-gray-400">Dernière connexion</p>
                   <p className="font-medium text-white">
                     {new Date(user.lastLogin).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </p>
@@ -108,7 +122,7 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
           <section className="space-y-3">
             <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider flex items-center gap-2">
               <Building2 className="w-3.5 h-3.5" />
-              Entite
+              Entité
             </h3>
             <select
               value={selectedEntityId ?? ''}
@@ -142,7 +156,10 @@ export function UserDetailPanel({ user, entities, onClose, onUpdated }: UserDeta
 
         {/* Save bar */}
         {dirty && (
-          <div className="px-5 py-4 border-t border-[#2a2a2a] bg-surface-card">
+          <div className="px-5 py-4 border-t border-[#2a2a2a] bg-surface-card space-y-2">
+            {saveError && (
+              <div className="bg-status-nok/10 text-status-nok text-sm px-3 py-2 rounded-lg">{saveError}</div>
+            )}
             <button
               type="button"
               onClick={handleSave}

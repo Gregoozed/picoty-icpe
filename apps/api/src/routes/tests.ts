@@ -8,6 +8,8 @@ import { upload } from '../middleware/upload.js';
 import { notificationService } from '../services/notification.js';
 import { generateTestReport } from '../services/pdf-report.js';
 import { testEngine } from '../services/test-engine.js';
+import { logger } from '../lib/logger.js';
+import { auditService } from '../services/audit.js';
 import path from 'path';
 
 export const testsRouter = Router();
@@ -51,7 +53,22 @@ testsRouter.get('/my-tests', async (req, res, next) => {
       order: [['status', 'ASC'], ['dueDate', 'ASC']],
     });
 
-    res.json({ tests });
+    // Count completed tests this month
+    const startOfMonth = new Date();
+    startOfMonth.setDate(1);
+    startOfMonth.setHours(0, 0, 0, 0);
+
+    const completedWhere: Record<string, unknown> = {
+      status: { [Op.in]: ['completed_ok', 'completed_nok', 'pending_review'] },
+      completedAt: { [Op.gte]: startOfMonth },
+    };
+    if (siteIds) {
+      completedWhere.siteId = { [Op.in]: siteIds };
+    }
+
+    const completedThisMonth = await TestAssignment.count({ where: completedWhere });
+
+    res.json({ tests, completedThisMonth });
   } catch (error) {
     next(error);
   }
@@ -88,15 +105,15 @@ testsRouter.post('/:id/complete', async (req, res, next) => {
     });
 
     if (!assignment) {
-      throw new AppError(404, 'Test non trouve');
+      throw new AppError(404, 'Test non trouvé');
     }
 
     if (['completed_ok', 'completed_nok', 'pending_review'].includes(assignment.status)) {
-      throw new AppError(400, 'Ce test a deja ete realise');
+      throw new AppError(400, 'Ce test a déjà été réalisé');
     }
 
     if (controlDate < assignment.periodStart || controlDate > assignment.periodEnd) {
-      throw new AppError(400, 'La date de controle doit etre dans la periode du test');
+      throw new AppError(400, 'La date de contrôle doit être dans la période du test');
     }
 
     // Validate all questions are answered
@@ -146,16 +163,26 @@ testsRouter.post('/:id/complete', async (req, res, next) => {
 
     // Notify admins of completion
     const operator = await User.findByPk(req.user!.userId);
-    notificationService.notifyTestCompleted(id, operator?.name ?? 'Inconnu', allConform).catch(() => {});
+    notificationService.notifyTestCompleted(id, operator?.name ?? 'Inconnu', allConform).catch((err) => logger.warn('Failed to notify test completed', { error: err }));
 
     // Alert admins if test is non-conforme
     if (!allConform) {
       const site = await Site.findByPk(assignment.siteId, { attributes: ['name'] });
-      notificationService.notifyTestNonConform(id, operator?.name ?? 'Inconnu', site?.name ?? '').catch(() => {});
+      notificationService.notifyTestNonConform(id, operator?.name ?? 'Inconnu', site?.name ?? '').catch((err) => logger.warn('Failed to notify non-conform', { error: err }));
     }
 
+    // Audit log
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'test_completed',
+      entityType: 'TestAssignment',
+      entityId: id as string,
+      details: { isConform: allConform, siteName: (assignment as any).site?.name },
+      ipAddress: req.ip,
+    });
+
     // Generate PDF report immediately (no admin review step)
-    generateTestReport(id as string).catch(() => {});
+    generateTestReport(id as string).catch((err) => logger.warn('Failed to generate test report', { error: err }));
 
     // Reload with responses
     const updated = await TestAssignment.findByPk(id, {
@@ -183,7 +210,7 @@ testsRouter.post('/responses/:responseId/attachment', upload.single('file'), asy
 
     const response = await TestResponse.findByPk(responseId);
     if (!response) {
-      throw new AppError(404, 'Reponse non trouvee');
+      throw new AppError(404, 'Réponse non trouvée');
     }
 
     // Store relative path from uploads/
@@ -244,7 +271,7 @@ testsRouter.get('/:id/detail', async (req, res, next) => {
         },
       ],
     });
-    if (!test) throw new AppError(404, 'Test non trouve');
+    if (!test) throw new AppError(404, 'Test non trouvé');
     res.json({ test });
   } catch (error) {
     next(error);
@@ -267,7 +294,7 @@ testsRouter.post('/:id/review', authorize('icpe_admin', 'super_admin'), async (r
     const { decision, responseReviews } = reviewSchema.parse(req.body);
 
     const assignment = await TestAssignment.findByPk(id as string);
-    if (!assignment) throw new AppError(404, 'Test non trouve');
+    if (!assignment) throw new AppError(404, 'Test non trouvé');
     if (assignment.status !== 'pending_review') {
       throw new AppError(400, 'Ce test n\'est pas en attente de validation');
     }
@@ -293,8 +320,18 @@ testsRouter.post('/:id/review', authorize('icpe_admin', 'super_admin'), async (r
       reviewedAt: new Date(),
     });
 
+    // Audit log
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'test_reviewed',
+      entityType: 'TestAssignment',
+      entityId: id as string,
+      details: { decision },
+      ipAddress: req.ip,
+    });
+
     // Now generate PDF report with final status
-    generateTestReport(id as string).catch(() => {});
+    generateTestReport(id as string).catch((err) => logger.warn('Failed to generate test report', { error: err }));
 
     res.json({ ok: true });
   } catch (error) {
@@ -318,10 +355,10 @@ testsRouter.post('/:id/request-replay', authorize('icpe_admin', 'super_admin'), 
         { model: Site, as: 'site', attributes: ['id', 'name'] },
       ],
     });
-    if (!assignment) throw new AppError(404, 'Test non trouve');
+    if (!assignment) throw new AppError(404, 'Test non trouvé');
 
     if (!['completed_ok', 'completed_nok'].includes(assignment.status)) {
-      throw new AppError(400, 'Seuls les tests termines peuvent etre rejoues');
+      throw new AppError(400, 'Seuls les tests terminés peuvent être rejoués');
     }
 
     // Archive the old test
@@ -346,7 +383,7 @@ testsRouter.post('/:id/request-replay', authorize('icpe_admin', 'super_admin'), 
     const testDef = assignment.get('testDefinition') as TestDefinition;
     notificationService.notifyTestReplayRequested(
       newAssignment.id, reason, site.name, testDef.name,
-    ).catch(() => {});
+    ).catch((err) => logger.warn('Failed to notify replay requested', { error: err }));
 
     res.json({ ok: true, newTestId: newAssignment.id });
   } catch (error) {
@@ -359,7 +396,7 @@ testsRouter.post('/:id/send-reminder', authorize('icpe_admin', 'super_admin'), a
   try {
     const id = req.params.id as string;
     const assignment = await TestAssignment.findByPk(id);
-    if (!assignment) throw new AppError(404, 'Test non trouve');
+    if (!assignment) throw new AppError(404, 'Test non trouvé');
 
     if (assignment.status !== 'overdue') {
       throw new AppError(400, 'Seuls les tests en retard peuvent recevoir un rappel');
@@ -408,7 +445,7 @@ testsRouter.put('/definitions/:id/questions', authorize('icpe_admin', 'super_adm
 
     const definition = await TestDefinition.findByPk(id);
     if (!definition) {
-      throw new AppError(404, 'Definition de test non trouvee');
+      throw new AppError(404, 'Définition de test non trouvée');
     }
 
     // Replace all questions
@@ -708,7 +745,7 @@ testsRouter.put('/definitions/:id', authorize('icpe_admin', 'super_admin'), asyn
     const updates = updateDefinitionSchema.parse(req.body);
 
     const definition = await TestDefinition.findByPk(id);
-    if (!definition) throw new AppError(404, 'Definition de test non trouvee');
+    if (!definition) throw new AppError(404, 'Définition de test non trouvée');
 
     await definition.update(updates);
 
@@ -728,7 +765,7 @@ testsRouter.delete('/definitions/:id', authorize('icpe_admin', 'super_admin'), a
     const id = req.params.id as string;
 
     const definition = await TestDefinition.findByPk(id);
-    if (!definition) throw new AppError(404, 'Definition de test non trouvee');
+    if (!definition) throw new AppError(404, 'Définition de test non trouvée');
 
     const assignmentCount = await TestAssignment.count({ where: { testDefinitionId: id } });
     if (assignmentCount > 0) {

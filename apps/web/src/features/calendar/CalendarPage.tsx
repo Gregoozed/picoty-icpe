@@ -24,7 +24,7 @@ export function CalendarPage() {
     enabled: isAdmin,
     staleTime: 10 * 60_000,
   });
-  const filterSites = sitesData?.sites ?? [];
+  const filterSites: Array<{ id: string; name: string }> = sitesData?.sites ?? [];
 
   const monthStr = `${year}-${String(month + 1).padStart(2, '0')}`;
   const { data: calendarData, isLoading: loading } = useQuery({
@@ -40,10 +40,10 @@ export function CalendarPage() {
         Object.entries(days).map(([date, tests]) => [
           date,
           tests.filter(t => {
-            const matchSite = filterSites.find((s: any) => s.id === filterSiteId);
+            const matchSite = filterSites.find((s) => s.id === filterSiteId);
             return matchSite ? t.siteName === matchSite.name : true;
           }),
-        ]).filter(([, tests]) => (tests as any[]).length > 0)
+        ]).filter(([, tests]) => (tests as DayTest[]).length > 0)
       )
     : days;
 
@@ -90,7 +90,7 @@ export function CalendarPage() {
               <button
                 type="button"
                 onClick={goToPrev}
-                aria-label="Mois precedent"
+                aria-label="Mois précédent"
                 className="p-1.5 sm:p-2 min-w-[36px] min-h-[36px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5 text-gray-400" />

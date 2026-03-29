@@ -18,7 +18,7 @@ export function KpiCards({ activeKpis, completionRate, okCount, pendingCount }: 
           <RingGauge value={completionRate} size={52} color="#C8102E" />
           <div>
             <p className="text-lg font-bold text-white">{completionRate}%</p>
-            <p className="text-[11px] text-white/50">Completion</p>
+            <p className="text-[11px] text-white/50">Complétion</p>
           </div>
         </div>
 
@@ -33,7 +33,7 @@ export function KpiCards({ activeKpis, completionRate, okCount, pendingCount }: 
             <p className={`text-lg font-bold ${
               activeKpis.conformityRate >= 80 ? 'text-status-ok' : activeKpis.conformityRate >= 50 ? 'text-status-pending' : 'text-status-nok'
             }`}>{activeKpis.conformityRate}%</p>
-            <p className="text-[11px] text-white/50">Conformite</p>
+            <p className="text-[11px] text-white/50">Conformité</p>
           </div>
         </div>
 

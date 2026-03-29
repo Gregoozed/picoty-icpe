@@ -124,8 +124,9 @@ export function BulkAssignmentsTab() {
       setPreview(data.preview);
       setNewCount(data.newCount);
       setExistingCount(data.existingCount);
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Erreur lors de la preview');
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erreur lors de la prévisualisation';
+      setError(message);
     } finally {
       setLoading(false);
     }
@@ -141,8 +142,9 @@ export function BulkAssignmentsTab() {
       setResult(data.created);
       setPreview(null);
       queryClient.invalidateQueries({ queryKey: ['pending-tests'] });
-    } catch (err: any) {
-      setError(err?.response?.data?.message ?? 'Erreur lors de la generation');
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erreur lors de la génération';
+      setError(message);
     } finally {
       setGenerating(false);
     }
@@ -306,7 +308,7 @@ export function BulkAssignmentsTab() {
 
           <div className="max-h-72 overflow-y-auto space-y-1 rounded-xl border border-white/5">
             {preview.length === 0 ? (
-              <p className="text-sm text-white/40 text-center py-8">Aucune affectation a generer</p>
+              <p className="text-sm text-white/40 text-center py-8">Aucune affectation à générer</p>
             ) : (
               preview.map((row, idx) => (
                 <div

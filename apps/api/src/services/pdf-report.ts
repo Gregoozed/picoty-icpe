@@ -49,7 +49,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     // ─── Header ──────────────────────────────────────────────────
     doc.rect(0, 0, doc.page.width, 70).fill('#C8102E');
     doc.fontSize(22).fillColor('#FFFFFF').text('ICPE Picoty', 50, 20);
-    doc.fontSize(11).text('Rapport de controle reglementaire', 50, 46);
+    doc.fontSize(11).text('Rapport de contrôle réglementaire', 50, 46);
 
     doc.moveDown(3);
     doc.fillColor('#1A1A1A');
@@ -60,7 +60,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     doc.fontSize(10);
     doc.text(`Site : ${site.name}`);
     if (site.address) doc.text(`Adresse : ${site.address}`);
-    if (site.region) doc.text(`Region : ${site.region}`);
+    if (site.region) doc.text(`Région : ${site.region}`);
     doc.text(`Mode d'exploitation : ${site.operatingMode === '24h' ? '24h/24' : 'Standard'}`);
 
     doc.moveDown(1);
@@ -70,11 +70,11 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     doc.moveDown(0.5);
     doc.fontSize(10);
     doc.text(`Test : ${testDef.name}`);
-    doc.text(`Frequence : ${testDef.frequency}`);
-    doc.text(`Periode : ${new Date(assignment.periodStart).toLocaleDateString('fr-FR')} au ${new Date(assignment.periodEnd).toLocaleDateString('fr-FR')}`);
-    doc.text(`Date de controle : ${assignment.controlDate ? new Date(assignment.controlDate).toLocaleDateString('fr-FR') : '-'}`);
-    doc.text(`Operateur : ${operator?.name ?? 'Inconnu'}`);
-    doc.text(`Date de realisation : ${assignment.completedAt ? new Date(assignment.completedAt).toLocaleDateString('fr-FR') : '-'}`);
+    doc.text(`Fréquence : ${testDef.frequency}`);
+    doc.text(`Période : ${new Date(assignment.periodStart).toLocaleDateString('fr-FR')} au ${new Date(assignment.periodEnd).toLocaleDateString('fr-FR')}`);
+    doc.text(`Date de contrôle : ${assignment.controlDate ? new Date(assignment.controlDate).toLocaleDateString('fr-FR') : '-'}`);
+    doc.text(`Opérateur : ${operator?.name ?? 'Inconnu'}`);
+    doc.text(`Date de réalisation : ${assignment.completedAt ? new Date(assignment.completedAt).toLocaleDateString('fr-FR') : '-'}`);
 
     doc.moveDown(1);
 
@@ -82,7 +82,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     const statusColor = assignment.isConform ? '#22C55E' : '#EF4444';
     const statusLabel = assignment.isConform ? 'CONFORME' : 'NON CONFORME';
 
-    doc.fontSize(14).text('Resultat', { underline: true });
+    doc.fontSize(14).text('Résultat', { underline: true });
     doc.moveDown(0.5);
     doc.fontSize(16).fillColor(statusColor).text(statusLabel, { align: 'center' });
     doc.fillColor('#1A1A1A');
@@ -90,7 +90,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     doc.moveDown(1);
 
     // ─── Questions and responses ─────────────────────────────────
-    doc.fontSize(14).text('Questions et reponses', { underline: true });
+    doc.fontSize(14).text('Questions et réponses', { underline: true });
     doc.moveDown(0.5);
 
     const sortedResponses = [...responses].sort((a, b) => {
@@ -121,7 +121,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     // ─── General comment ─────────────────────────────────────────
     if (assignment.comment) {
       doc.moveDown(0.5);
-      doc.fontSize(14).text('Commentaire general', { underline: true });
+      doc.fontSize(14).text('Commentaire général', { underline: true });
       doc.moveDown(0.5);
       doc.fontSize(10).text(assignment.comment);
     }
@@ -129,7 +129,7 @@ export async function generateTestReport(assignmentId: string): Promise<string |
     doc.moveDown(2);
 
     // ─── Signature placeholder ───────────────────────────────────
-    doc.fontSize(10).text('Signature de l\'operateur :', { underline: false });
+    doc.fontSize(10).text('Signature de l\'opérateur :', { underline: false });
     doc.moveDown(0.5);
     doc.rect(doc.x, doc.y, 200, 60).stroke('#CCCCCC');
 

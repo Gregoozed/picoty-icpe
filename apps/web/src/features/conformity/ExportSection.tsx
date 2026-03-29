@@ -10,7 +10,7 @@ interface ExportSectionProps {
   kpis: KPIs | null;
   completionRate: number;
   pendingCount: number;
-  okCount: number;
+  okCount?: number;
   sitesByStatus: { ok: number; nok: number; pending: number };
   chartData: ChartPoint[];
   evolutionData: { month: string; conformityPct: number; completionPct: number }[];
@@ -27,7 +27,6 @@ export function ExportSection({
   kpis,
   completionRate,
   pendingCount,
-  okCount,
   sitesByStatus,
   chartData,
   evolutionData,
@@ -63,7 +62,7 @@ export function ExportSection({
         { 'Indicateur': 'Tests en attente', 'Valeur': pendingCount, 'Unite': '' },
         { 'Indicateur': 'Sites conformes', 'Valeur': sitesByStatus.ok, 'Unite': `/ ${sites.length}` },
         { 'Indicateur': 'Sites non conformes', 'Valeur': sitesByStatus.nok, 'Unite': `/ ${sites.length}` },
-        { 'Indicateur': 'Periode', 'Valeur': `${exportFromMonth} a ${exportToMonth}`, 'Unite': '' },
+        { 'Indicateur': 'Période', 'Valeur': `${exportFromMonth} à ${exportToMonth}`, 'Unite': '' },
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(kpiSheet), 'KPIs Globaux');
     }
@@ -71,8 +70,8 @@ export function ExportSection({
     if (exportSheets.synthese) {
       const synthSheet = selectedSites.map(s => ({
         'Site': s.name,
-        'Entite': s.entity?.name ?? '',
-        'Region': s.region ?? '',
+        'Entité': s.entity?.name ?? '',
+        'Région': s.region ?? '',
         'Statut global': s.globalStatus === 'ok' ? 'Conforme' : s.globalStatus === 'nok' ? 'Non conforme' : 'En attente',
         'Taux de conformite (%)': s.conformityRate,
         'Tests total': s.stats.total,
@@ -91,9 +90,9 @@ export function ExportSection({
         .map((s, i) => ({
           'Rang': i + 1,
           'Site': s.name,
-          'Entite': s.entity?.name ?? '',
-          'Region': s.region ?? '',
-          'Conformite (%)': s.conformityRate,
+          'Entité': s.entity?.name ?? '',
+          'Région': s.region ?? '',
+          'Conformité (%)': s.conformityRate,
           'Non conformes': s.stats.nok,
           'En retard': s.stats.overdue,
           'Alerte': s.conformityRate < 50 ? 'CRITIQUE' : s.conformityRate < 80 ? 'ATTENTION' : 'OK',
@@ -128,9 +127,9 @@ export function ExportSection({
     for (const group of reportData.report) {
       for (const s of group.sites) {
         rows.push({
-          'Entite': group.entity?.name ?? 'Sans entite',
+          'Entité': group.entity?.name ?? 'Sans entite',
           'Site': s.name,
-          'Region': s.region ?? '',
+          'Région': s.region ?? '',
           'Tests prevus': s.planned,
           'Realises': s.done,
           'Conformes': s.ok,
@@ -156,7 +155,7 @@ export function ExportSection({
 
   return (
     <>
-      <p className="text-sm text-white/50">Selectionnez un rapport a generer, puis configurez les options avant de telecharger.</p>
+      <p className="text-sm text-white/50">Sélectionnez un rapport à générer, puis configurez les options avant de télécharger.</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {/* Report 1: Conformity */}
@@ -203,7 +202,7 @@ export function ExportSection({
           <div className="space-y-5 pt-2">
             {/* Period */}
             <div className="space-y-2">
-              <label className="text-xs font-medium text-white/50 uppercase tracking-wider">Periode</label>
+              <label className="text-xs font-medium text-white/50 uppercase tracking-wider">Période</label>
               <div className="flex items-center gap-2">
                 <MonthPicker value={exportFromMonth} onChange={setExportFromMonth} className="flex-1" />
                 <span className="text-white/30 text-sm">{'\u2192'}</span>
@@ -253,7 +252,7 @@ export function ExportSection({
               disabled={!Object.values(exportSheets).some(Boolean)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-picoty-red text-white font-semibold text-sm hover:bg-picoty-red/90 transition-colors disabled:opacity-40">
               <Download className="w-4 h-4" />
-              Telecharger le rapport
+              Télécharger le rapport
             </button>
           </div>
         </DialogContent>
@@ -277,7 +276,7 @@ export function ExportSection({
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-white/50 uppercase tracking-wider">Entite</label>
+              <label className="text-xs font-medium text-white/50 uppercase tracking-wider">Entité</label>
               <select value={reportEntityId} onChange={(e) => setReportEntityId(e.target.value)}
                 className="w-full px-3 py-2 bg-surface-elevated border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500/50">
                 <option value="">Toutes les entites</option>
@@ -320,7 +319,7 @@ export function ExportSection({
             <button type="button" onClick={handleExportMonthly} disabled={!reportData?.report}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-blue-500 text-white font-semibold text-sm hover:bg-blue-500/90 transition-colors disabled:opacity-40">
               <Download className="w-4 h-4" />
-              Telecharger le rapport mensuel
+              Télécharger le rapport mensuel
             </button>
           </div>
         </DialogContent>
@@ -361,9 +360,9 @@ export function ExportSection({
                 .map((s, i) => ({
                   'Rang': i + 1,
                   'Site': s.name,
-                  'Entite': s.entity?.name ?? '',
-                  'Region': s.region ?? '',
-                  'Conformite (%)': s.conformityRate,
+                  'Entité': s.entity?.name ?? '',
+                  'Région': s.region ?? '',
+                  'Conformité (%)': s.conformityRate,
                   'Tests total': s.stats.total,
                   'Conformes': s.stats.ok,
                   'Non conformes': s.stats.nok,
@@ -377,7 +376,7 @@ export function ExportSection({
             }}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-amber-500 text-white font-semibold text-sm hover:bg-amber-500/90 transition-colors">
               <Download className="w-4 h-4" />
-              Telecharger le classement
+              Télécharger le classement
             </button>
           </div>
         </DialogContent>

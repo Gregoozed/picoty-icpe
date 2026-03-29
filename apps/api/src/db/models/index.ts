@@ -12,6 +12,7 @@ export { DocumentFolder } from './DocumentFolder.js';
 export { DocumentSlot } from './DocumentSlot.js';
 export { Document } from './Document.js';
 export { Entity } from './Entity.js';
+export { AuditLog } from './AuditLog.js';
 
 import { User } from './User.js';
 import { Site } from './Site.js';
@@ -25,6 +26,7 @@ import { DocumentFolder } from './DocumentFolder.js';
 import { DocumentSlot } from './DocumentSlot.js';
 import { Document } from './Document.js';
 import { Entity } from './Entity.js';
+import { AuditLog } from './AuditLog.js';
 
 // ─── Associations ───────────────────────────────────────────────────
 
@@ -88,3 +90,7 @@ User.belongsTo(Entity, { foreignKey: 'entityId', as: 'entity' });
 // Site -> Entity (many-to-one)
 Entity.hasMany(Site, { foreignKey: 'entityId', as: 'sites' });
 Site.belongsTo(Entity, { foreignKey: 'entityId', as: 'entity' });
+
+// AuditLog -> User
+User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
+AuditLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });

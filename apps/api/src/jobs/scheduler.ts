@@ -50,6 +50,17 @@ export function startScheduler() {
     await notificationService.createDueSoonReminders();
   });
 
+  // Every day at 7:15 — check VP document expirations
+  cron.schedule('15 7 * * *', async () => {
+    logger.info('[CRON] Checking VP document expirations...');
+    try {
+      await notificationService.createVpExpiringSoonReminders();
+      await notificationService.createVpExpiredReminders();
+    } catch (error) {
+      logger.error('[CRON] VP expiration check failed', { error });
+    }
+  });
+
   // Every day at 8:00 — create overdue reminders + send all pending notifications
   cron.schedule('0 8 * * *', async () => {
     logger.info('[CRON] Sending overdue reminders...');

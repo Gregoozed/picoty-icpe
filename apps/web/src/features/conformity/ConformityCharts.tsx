@@ -79,7 +79,7 @@ export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
                       ))}
                     </div>
                     <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between">
-                      <span className="text-white/50">Conformite</span>
+                      <span className="text-white/50">Conformité</span>
                       <span className={`font-bold text-sm ${
                         conformRate >= 80 ? 'text-status-ok' : conformRate >= 50 ? 'text-status-pending' : 'text-status-nok'
                       }`}>{conformRate}%</span>
@@ -130,7 +130,7 @@ export function MonthlyBarChart({ data }: MonthlyBarChartProps) {
       <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-white/40">
         <span>{data.reduce((a, d) => a + d.total, 0)} tests sur {data.length} mois</span>
         <span>
-          Conformite moy. : {(() => {
+          Conformité moy. : {(() => {
             const ok = data.reduce((a, d) => a + d.ok, 0);
             const done = data.reduce((a, d) => a + d.ok + d.nok, 0);
             return done > 0 ? Math.round((ok / done) * 100) : 0;

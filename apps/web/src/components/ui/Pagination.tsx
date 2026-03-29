@@ -15,7 +15,7 @@ export function Pagination({ page, total, onChange }: PaginationProps) {
         type="button"
         onClick={() => onChange(Math.max(1, page - 1))}
         disabled={page <= 1}
-        aria-label="Page precedente"
+        aria-label="Page précédente"
         className="p-1.5 rounded-lg text-sm font-medium disabled:opacity-30 text-white/60 hover:bg-white/5 transition-colors"
       >
         <ChevronLeft className="w-4 h-4" />

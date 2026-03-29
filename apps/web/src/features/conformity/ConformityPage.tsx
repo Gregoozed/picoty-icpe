@@ -163,7 +163,7 @@ export function ConformityPage() {
             className="px-3 py-1.5 rounded-xl text-xs font-medium bg-surface-card border border-white/10 text-white appearance-none cursor-pointer hover:border-white/20 transition-colors focus:outline-none focus:border-picoty-red/50 pr-7"
             style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.4)' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 8px center' }}
           >
-            <option value="all">Toutes les periodes</option>
+            <option value="all">Toutes les périodes</option>
             <option value="7d">7 derniers jours</option>
             <option value="30d">30 derniers jours</option>
             <option value="3m">3 derniers mois</option>
@@ -258,14 +258,14 @@ export function ConformityPage() {
 
         {entitySynthesis.length > 0 && (
           <Card>
-            <h3 className="font-semibold text-white mb-4">Conformite par entite</h3>
+            <h3 className="font-semibold text-white mb-4">Conformité par entité</h3>
             <EntityBarChart data={entitySynthesis} />
           </Card>
         )}
 
         <Card>
           <h3 className="font-semibold text-white mb-4">
-            Conformite par site
+            Conformité par site
             {(() => {
               const selected = filterEntityId && entitySynthesis.find((e) => e.entity?.id === filterEntityId);
               return selected ? ` — ${selected.entity!.name}` : ` (${filteredSites.length} sites)`;

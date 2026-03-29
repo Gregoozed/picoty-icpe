@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search, Plus, Loader2 } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 import { FrequencyBadge } from '../../../components/ui/FrequencyBadge';
 import { CardListSkeleton } from '../../../components/ui/PageSkeletons';
 import { ErrorState } from '../../../components/ErrorState';

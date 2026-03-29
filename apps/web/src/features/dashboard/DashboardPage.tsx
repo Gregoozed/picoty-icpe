@@ -1,7 +1,6 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Clock, FolderOpen, Calendar, ArrowRight, ChevronRight, CheckCircle2, AlertTriangle, BarChart3, Search, MapPin } from 'lucide-react';
+import { Clock, FolderOpen, Calendar, ArrowRight, ChevronRight, CheckCircle2, AlertTriangle, BarChart3, MapPin, FileWarning } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
 import { api } from '../../lib/api';
@@ -15,15 +14,6 @@ interface TestAssignment {
   dueDate: string;
   testDefinition: { name: string; frequency: string };
   site: { id: string; name: string };
-}
-
-interface SiteItem {
-  id: string;
-  name: string;
-  region: string | null;
-  globalStatus: 'ok' | 'nok' | 'pending';
-  conformityRate: number;
-  stats: { total: number; ok: number; nok: number; pending: number; overdue: number };
 }
 
 interface DashboardPageProps {
@@ -56,7 +46,6 @@ function AdminDashboard() {
     staleTime: 5 * 60_000, // 5 min
   });
   const kpis = dashboardData?.kpis ?? null;
-  const sites: SiteItem[] = dashboardData?.sites ?? [];
 
   const loading = loadingDashboard;
 
@@ -65,9 +54,6 @@ function AdminDashboard() {
   }
 
   if (isErrorDashboard) return <ErrorState onRetry={refetchDashboard} />;
-
-  const totalOverdue = sites.reduce((a, s) => a + s.stats.overdue, 0);
-  const totalPending = sites.reduce((a, s) => a + s.stats.pending, 0);
 
   return (
     <>
@@ -82,7 +68,7 @@ function AdminDashboard() {
             <p className={`text-4xl font-bold ${kpis.conformityRate >= 80 ? 'text-status-ok' : kpis.conformityRate >= 50 ? 'text-status-pending' : 'text-status-nok'}`}>
               {kpis.conformityRate}%
             </p>
-            <p className="text-xs text-white/60 mt-1">Conformite</p>
+            <p className="text-xs text-white/60 mt-1">Conformité</p>
           </div>
           <div className="bg-surface-card rounded-[20px] p-5 text-center">
             <p className="text-4xl font-bold text-status-ok">{kpis.completedCount ?? 0}</p>
@@ -104,23 +90,36 @@ function AdminDashboard() {
         <h2 className="font-semibold text-white">Situation globale</h2>
 
         <div className="flex flex-wrap gap-3">
-          {totalOverdue > 0 && (
+          {kpis && kpis.overdueCount > 0 && (
             <div className="flex items-center gap-3 bg-status-nok/10 rounded-xl px-4 py-3 flex-1 min-w-[200px]">
               <AlertTriangle className="w-5 h-5 text-status-nok shrink-0" />
-              <span className="text-status-nok font-semibold text-sm">{totalOverdue} tests en retard</span>
+              <span className="text-status-nok font-semibold text-sm">{kpis.overdueCount} tests en retard</span>
             </div>
           )}
 
-          <div className="flex items-center gap-3 bg-status-pending/10 rounded-xl px-4 py-3 flex-1 min-w-[200px]">
-            <Clock className="w-5 h-5 text-status-pending shrink-0" />
-            <span className="text-status-pending font-semibold text-sm">{totalPending} tests en attente</span>
-          </div>
+          {kpis && (
+            <div className="flex items-center gap-3 bg-status-pending/10 rounded-xl px-4 py-3 flex-1 min-w-[200px]">
+              <Clock className="w-5 h-5 text-status-pending shrink-0" />
+              <span className="text-status-pending font-semibold text-sm">{kpis.pendingCount ?? 0} tests en attente</span>
+            </div>
+          )}
+
+          {kpis && (kpis.vpExpiringCount > 0 || kpis.vpExpiredCount > 0) && (
+            <Link to="/documents" className="flex items-center gap-3 bg-amber-500/10 rounded-xl px-4 py-3 flex-1 min-w-[200px] hover:bg-amber-500/15 transition-colors">
+              <FileWarning className="w-5 h-5 text-amber-400 shrink-0" />
+              <span className="text-amber-400 font-semibold text-sm">
+                {kpis.vpExpiredCount > 0 && `${kpis.vpExpiredCount} VP expiré${kpis.vpExpiredCount > 1 ? 's' : ''}`}
+                {kpis.vpExpiredCount > 0 && kpis.vpExpiringCount > 0 && ' · '}
+                {kpis.vpExpiringCount > 0 && `${kpis.vpExpiringCount} VP bientôt`}
+              </span>
+            </Link>
+          )}
         </div>
 
         {kpis && (
           <div className="flex items-center gap-4 pt-2">
             <DonutChart pct={kpis.conformityRate} />
-            <p className="text-sm text-white/60">Taux de conformite global</p>
+            <p className="text-sm text-white/60">Taux de conformité global</p>
           </div>
         )}
       </div>
@@ -130,7 +129,7 @@ function AdminDashboard() {
         <Link to="/documents" className="bg-picoty-red rounded-[20px] p-6 text-white hover:bg-picoty-red/90 transition-colors">
           <FolderOpen className="w-8 h-8 opacity-80 mb-3" />
           <p className="font-bold text-lg">Classeur ICPE</p>
-          <p className="text-sm opacity-80">Documents reglementaires</p>
+          <p className="text-sm opacity-80">Documents réglementaires</p>
         </Link>
 
         <Link to="/calendar" className="bg-surface-card rounded-[20px] p-6 text-white hover:bg-white/5 transition-all border border-white/5">
@@ -146,8 +145,6 @@ function AdminDashboard() {
         </Link>
       </div>
 
-      {/* Sites grid */}
-      {sites.length > 0 && <SitesGrid sites={sites} />}
     </>
   );
 }
@@ -238,20 +235,26 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
         </div>
         <div className="bg-surface-card rounded-[20px] p-4 text-center">
           <p className="text-3xl font-bold text-status-pending">{pending.length}</p>
-          <p className="text-xs text-white/60 mt-1">A faire</p>
+          <p className="text-xs text-white/60 mt-1">À faire</p>
         </div>
         <div className="bg-surface-card rounded-[20px] p-4 text-center">
-          <p className="text-3xl font-bold text-status-ok">0</p>
+          <p className="text-3xl font-bold text-status-ok">{testsData?.completedThisMonth ?? 0}</p>
           <p className="text-xs text-white/60 mt-1">Fait ce mois</p>
         </div>
       </div>
+
+      {/* Tests de la semaine */}
+      <WeeklyTests tests={tests} />
+
+      {/* Documents VP expirants */}
+      <ExpiringVpDocs siteIds={userSites.map((s) => s.id)} />
 
       {/* Tasks list — dark card */}
       {tests.length > 0 && (
         <div className="bg-surface-card rounded-[20px] text-white overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4">
             <div className="flex items-center gap-3">
-              <h2 className="font-semibold text-white">A realiser</h2>
+              <h2 className="font-semibold text-white">À réaliser</h2>
               <Badge variant="secondary" className="bg-white/10 text-white/60 text-[10px]">
                 {tests.length}
               </Badge>
@@ -289,7 +292,7 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
       {tests.length === 0 && (
         <div className="bg-status-ok/10 rounded-[20px] p-8 text-center">
           <CheckCircle2 className="w-12 h-12 text-status-ok mx-auto mb-3" />
-          <p className="text-lg font-semibold text-status-ok">Tout est a jour !</p>
+          <p className="text-lg font-semibold text-status-ok">Tout est à jour !</p>
           <p className="text-sm text-status-ok/80 mt-1">Aucun test en attente</p>
         </div>
       )}
@@ -314,62 +317,132 @@ function UserDashboard({ userSites, userEntity }: UserDashboardProps) {
   );
 }
 
-// ─── Sites grid with search ──────────────────────────────────────────
+// ─── Weekly Tests ─────────────────────────────────────────────────────
 
-function SitesGrid({ sites }: { sites: SiteItem[] }) {
-  const [search, setSearch] = useState('');
-  const filtered = search
-    ? sites.filter((s) =>
-        s.name.toLowerCase().includes(search.toLowerCase()) ||
-        (s.region ?? '').toLowerCase().includes(search.toLowerCase())
-      )
-    : sites;
+function WeeklyTests({ tests }: { tests: TestAssignment[] }) {
+  const now = new Date();
+  const startOfWeek = new Date(now);
+  const day = startOfWeek.getDay();
+  startOfWeek.setDate(startOfWeek.getDate() - (day === 0 ? 6 : day - 1)); // Monday
+  startOfWeek.setHours(0, 0, 0, 0);
+  const endOfWeek = new Date(startOfWeek);
+  endOfWeek.setDate(endOfWeek.getDate() + 6);
+  endOfWeek.setHours(23, 59, 59, 999);
+
+  const weekTests = tests.filter((t) => {
+    const d = new Date(t.dueDate);
+    return d >= startOfWeek && d <= endOfWeek;
+  });
+
+  if (weekTests.length === 0) return null;
+
+  // Group by day
+  const byDay = new Map<string, TestAssignment[]>();
+  for (const t of weekTests) {
+    const d = new Date(t.dueDate);
+    const label = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' });
+    const key = label.charAt(0).toUpperCase() + label.slice(1);
+    if (!byDay.has(key)) byDay.set(key, []);
+    byDay.get(key)!.push(t);
+  }
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="font-semibold text-white shrink-0">Mes sites</h2>
-        <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Rechercher..."
-            className="w-full pl-9 pr-3 py-2 bg-surface-card border border-white/10 rounded-xl text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30"
-          />
-        </div>
-        <Link to="/sites" className="text-sm font-medium text-picoty-red hover:underline flex items-center gap-1 shrink-0">
-          Tout voir <ChevronRight className="w-4 h-4" />
-        </Link>
+    <div className="bg-surface-card rounded-[20px] overflow-hidden">
+      <div className="px-5 py-4">
+        <h2 className="font-semibold text-white flex items-center gap-2">
+          <Calendar className="w-4 h-4 text-picoty-red" />
+          Tests de la semaine
+          <span className="text-xs text-white/40 font-normal ml-1">{weekTests.length}</span>
+        </h2>
       </div>
+      <Separator className="bg-white/10" />
+      <div className="divide-y divide-white/5">
+        {[...byDay.entries()].map(([dayLabel, dayTests]) => (
+          <div key={dayLabel} className="px-5 py-3">
+            <p className="text-xs font-semibold text-white/40 uppercase tracking-wider mb-2">{dayLabel}</p>
+            <div className="space-y-2">
+              {dayTests.map((t) => (
+                <Link
+                  key={t.id}
+                  to={`/tests?open=${t.id}`}
+                  className="flex items-center gap-3 hover:bg-white/5 rounded-lg px-2 py-1.5 -mx-2 transition-colors"
+                >
+                  <div className={`w-2 h-2 rounded-full shrink-0 ${t.status === 'overdue' ? 'bg-status-nok' : 'bg-status-pending'}`} />
+                  <span className="text-sm text-white truncate flex-1">{t.testDefinition.name}</span>
+                  <FrequencyBadge frequency={t.testDefinition.frequency} />
+                </Link>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-      {filtered.length === 0 ? (
-        <p className="text-sm text-white/60 text-center py-6">Aucun site trouve</p>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
-          {filtered.map((site) => (
+// ─── Expiring VP Documents ──────────────────────────────────────────
+
+interface ExpiringDoc {
+  id: string;
+  name: string;
+  siteName: string;
+  siteId: string;
+  folderName: string;
+  slotName: string;
+  expiresAt: string;
+}
+
+function ExpiringVpDocs({ siteIds }: { siteIds: string[] }) {
+  const { data } = useQuery({
+    queryKey: ['expiring-documents', siteIds],
+    queryFn: () => api.get<{ documents: ExpiringDoc[] }>(`/documents/expiring?siteIds=${siteIds.join(',')}&days=60`).then((r) => r.data),
+    staleTime: 5 * 60_000,
+    enabled: siteIds.length > 0,
+  });
+
+  const docs = data?.documents ?? [];
+  if (docs.length === 0) return null;
+
+  const daysUntilExpiry = (dateStr: string) => {
+    return Math.ceil((new Date(dateStr).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  };
+
+  return (
+    <div className="bg-surface-card rounded-[20px] overflow-hidden">
+      <div className="px-5 py-4">
+        <h2 className="font-semibold text-white flex items-center gap-2">
+          <FileWarning className="w-4 h-4 text-amber-400" />
+          Documents VP expirants
+          <span className="text-xs text-white/40 font-normal ml-1">{docs.length}</span>
+        </h2>
+      </div>
+      <Separator className="bg-white/10" />
+      <div className="divide-y divide-white/5">
+        {docs.map((doc) => {
+          const days = daysUntilExpiry(doc.expiresAt);
+          const urgent = days <= 15;
+          return (
             <Link
-              key={site.id}
-              to={`/documents/${site.id}`}
-              className="bg-surface-card rounded-xl p-3 hover:bg-white/5 transition-colors border border-white/5 group"
+              key={doc.id}
+              to={`/documents/${doc.siteId}`}
+              className="flex items-center gap-3 px-5 py-3 hover:bg-white/5 transition-colors"
             >
-              <div className="flex items-center gap-2 mb-2">
-                <div className={`w-2 h-2 rounded-full shrink-0 ${
-                  site.globalStatus === 'ok' ? 'bg-status-ok' : site.globalStatus === 'nok' ? 'bg-status-nok' : 'bg-status-pending'
-                }`} />
-                <p className="text-sm font-medium text-white truncate">{site.name}</p>
+              {urgent ? (
+                <AlertTriangle className="w-4 h-4 text-status-nok shrink-0" />
+              ) : (
+                <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+              )}
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-white truncate">{doc.slotName || doc.name}</p>
+                <p className="text-xs text-white/40">{doc.siteName}</p>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-white/40 truncate">{site.region}</span>
-                <span className={`text-sm font-bold ${
-                  site.conformityRate >= 80 ? 'text-status-ok' : site.conformityRate >= 50 ? 'text-status-pending' : 'text-status-nok'
-                }`}>{site.conformityRate}%</span>
-              </div>
+              <span className={`text-xs font-medium whitespace-nowrap ${urgent ? 'text-status-nok' : 'text-amber-400'}`}>
+                {days <= 0 ? 'Expiré' : `${days}j`}
+              </span>
             </Link>
-          ))}
-        </div>
-      )}
+          );
+        })}
+      </div>
     </div>
   );
 }

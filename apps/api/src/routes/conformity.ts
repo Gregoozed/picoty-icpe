@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { Op, fn, col, literal } from 'sequelize';
-import { Site, TestAssignment, TestDefinition, Entity } from '../db/models/index.js';
+import { Site, TestAssignment, TestDefinition, Entity, Document, DocumentSlot } from '../db/models/index.js';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { parsePeriodToDate } from '../lib/dates.js';
 
@@ -80,6 +80,22 @@ conformityRouter.get('/dashboard', async (req, res, next) => {
     const totalOverdue = stats.filter((s) => s.status === 'overdue').reduce((acc, s) => acc + Number(s.count), 0);
     const totalNok = stats.filter((s) => s.status === 'completed_nok').reduce((acc, s) => acc + Number(s.count), 0);
 
+    // VP expiration counts
+    const now = new Date();
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+
+    const [vpExpiringCount, vpExpiredCount] = await Promise.all([
+      Document.count({
+        where: { expiresAt: { [Op.between]: [now, thirtyDaysFromNow] } },
+        include: [{ model: DocumentSlot, as: 'slot', where: { slotType: 'vp' }, attributes: [] }],
+      }),
+      Document.count({
+        where: { expiresAt: { [Op.lt]: now } },
+        include: [{ model: DocumentSlot, as: 'slot', where: { slotType: 'vp' }, attributes: [] }],
+      }),
+    ]);
+
     res.json({
       kpis: {
         totalSites: sites.length,
@@ -88,6 +104,8 @@ conformityRouter.get('/dashboard', async (req, res, next) => {
         conformityRate: totalTests > 0 ? Math.round((totalOk / totalTests) * 100) : 0,
         overdueCount: totalOverdue,
         nonConformCount: totalNok,
+        vpExpiringCount,
+        vpExpiredCount,
       },
       sites: dashboard,
     });

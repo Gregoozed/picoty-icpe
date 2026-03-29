@@ -18,7 +18,7 @@ interface SiteComboboxProps {
   allOption?: boolean; // Show "Tous les sites" option
 }
 
-export function SiteCombobox({ sites, value, onChange, placeholder = 'Selectionner un site', allOption = false }: SiteComboboxProps) {
+export function SiteCombobox({ sites, value, onChange, placeholder = 'Sélectionner un site', allOption = false }: SiteComboboxProps) {
   const [open, setOpen] = useState(false);
 
   const selected = sites.find((s) => s.id === value);
@@ -62,7 +62,7 @@ export function SiteCombobox({ sites, value, onChange, placeholder = 'Selectionn
         <Command>
           <CommandInput placeholder="Rechercher un site..." />
           <CommandList>
-            <CommandEmpty>Aucun site trouve</CommandEmpty>
+            <CommandEmpty>Aucun site trouvé</CommandEmpty>
 
             {allOption && (
               <CommandGroup>

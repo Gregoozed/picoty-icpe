@@ -60,7 +60,7 @@ authRouter.post('/login', async (req, res, next) => {
     };
 
     const token = jwt.sign(payload, config.jwt.secret, {
-      expiresIn: config.jwt.expiresIn,
+      expiresIn: config.jwt.expiresIn as jwt.SignOptions['expiresIn'],
     });
 
     await user.update({ lastLogin: new Date() });
@@ -105,7 +105,7 @@ if (config.enableDemo) {
       };
 
       const token = jwt.sign(payload, config.jwt.secret, {
-        expiresIn: config.jwt.expiresIn,
+        expiresIn: config.jwt.expiresIn as jwt.SignOptions['expiresIn'],
       });
 
       await user.update({ lastLogin: new Date() });

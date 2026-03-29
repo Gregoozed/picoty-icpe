@@ -1,3 +1,12 @@
+export function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 const header = `
 <div style="background:#C8102E;padding:16px 24px;text-align:center;">
   <span style="color:#fff;font-size:20px;font-weight:bold;">ICPE Picoty</span>
@@ -5,7 +14,7 @@ const header = `
 
 const footer = `
 <div style="padding:16px 24px;text-align:center;color:#666;font-size:12px;">
-  <p>Cet email a ete envoye automatiquement par la plateforme ICPE Picoty.</p>
+  <p>Cet email a été envoyé automatiquement par la plateforme ICPE Picoty.</p>
 </div>`;
 
 function wrap(content: string): string {
@@ -19,58 +28,73 @@ ${footer}
 
 export const emailTemplates = {
   testDueSoon(testName: string, siteName: string, dueDate: string): { subject: string; html: string } {
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
+    const dd = escapeHtml(dueDate);
     return {
-      subject: `Rappel : test "${testName}" a realiser — ${siteName}`,
+      subject: `Rappel : test "${testName}" à réaliser — ${siteName}`,
       html: wrap(`
-        <h2 style="color:#1A1A1A;margin:0 0 12px;">Test a realiser prochainement</h2>
-        <p style="color:#333;">Le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> doit etre realise avant le <strong>${dueDate}</strong>.</p>
-        <p style="color:#333;">Connectez-vous a la plateforme pour le completer.</p>
+        <h2 style="color:#1A1A1A;margin:0 0 12px;">Test à réaliser prochainement</h2>
+        <p style="color:#333;">Le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> doit être réalisé avant le <strong>${dd}</strong>.</p>
+        <p style="color:#333;">Connectez-vous à la plateforme pour le compléter.</p>
       `),
     };
   },
 
   testOverdue(testName: string, siteName: string): { subject: string; html: string } {
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
     return {
       subject: `URGENT : test en retard "${testName}" — ${siteName}`,
       html: wrap(`
         <h2 style="color:#EF4444;margin:0 0 12px;">Test en retard</h2>
-        <p style="color:#333;">Le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> est <strong style="color:#EF4444;">en retard</strong>.</p>
-        <p style="color:#333;">Veuillez le realiser des que possible.</p>
+        <p style="color:#333;">Le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> est <strong style="color:#EF4444;">en retard</strong>.</p>
+        <p style="color:#333;">Veuillez le réaliser dès que possible.</p>
       `),
     };
   },
 
   testReminderManual(testName: string, siteName: string, dueDate: string, adminName: string): { subject: string; html: string } {
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
+    const dd = escapeHtml(dueDate);
+    const an = escapeHtml(adminName);
     return {
       subject: `RAPPEL : test en retard "${testName}" — ${siteName}`,
       html: wrap(`
         <h2 style="color:#EF4444;margin:0 0 12px;">Rappel de votre administrateur</h2>
-        <p style="color:#333;">Votre administrateur <strong>${adminName}</strong> vous rappelle que le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> est <strong style="color:#EF4444;">en retard</strong>.</p>
-        <p style="color:#333;">Date limite : <strong>${dueDate}</strong></p>
-        <p style="color:#333;">Veuillez le realiser des que possible en vous connectant a la plateforme.</p>
+        <p style="color:#333;">Votre administrateur <strong>${an}</strong> vous rappelle que le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> est <strong style="color:#EF4444;">en retard</strong>.</p>
+        <p style="color:#333;">Date limite : <strong>${dd}</strong></p>
+        <p style="color:#333;">Veuillez le réaliser dès que possible en vous connectant à la plateforme.</p>
       `),
     };
   },
 
   testNonConform(testName: string, siteName: string, operatorName: string): { subject: string; html: string } {
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
+    const on = escapeHtml(operatorName);
     return {
       subject: `⚠ Test NON CONFORME — ${testName} — ${siteName}`,
       html: wrap(`
         <h2 style="color:#EF4444;margin:0 0 12px;">Alerte Non Conforme</h2>
-        <p style="color:#333;">Le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> a ete realise par <strong>${operatorName}</strong>.</p>
-        <p style="color:#EF4444;font-weight:bold;font-size:16px;margin-top:16px;">RESULTAT : NON CONFORME</p>
+        <p style="color:#333;">Le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> a été réalisé par <strong>${on}</strong>.</p>
+        <p style="color:#EF4444;font-weight:bold;font-size:16px;margin-top:16px;">RÉSULTAT : NON CONFORME</p>
       `),
     };
   },
 
   testReplayRequested(testName: string, siteName: string, reason: string): { subject: string; html: string } {
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
+    const rs = escapeHtml(reason);
     return {
-      subject: `Rejeu demande — ${testName} — ${siteName}`,
+      subject: `Rejeu demandé — ${testName} — ${siteName}`,
       html: wrap(`
         <h2 style="color:#2563eb;margin:0 0 12px;">Demande de rejeu</h2>
-        <p style="color:#333;">Le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> doit etre refait.</p>
-        <p style="color:#333;">Raison : <strong>${reason}</strong></p>
-        <p style="color:#333;margin-top:12px;">Veuillez effectuer ce test a nouveau en vous connectant a la plateforme.</p>
+        <p style="color:#333;">Le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> doit être refait.</p>
+        <p style="color:#333;">Raison : <strong>${rs}</strong></p>
+        <p style="color:#333;margin-top:12px;">Veuillez effectuer ce test à nouveau en vous connectant à la plateforme.</p>
       `),
     };
   },
@@ -111,14 +135,14 @@ export const emailTemplates = {
             <td style="padding:8px 0;">${opts.siteName}${opts.siteAddress ? `<br><span style="color:#888;font-size:12px;">${opts.siteAddress}</span>` : ''}</td>
           </tr>
           <tr>
-            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Zone / Equipement</td>
+            <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Zone / Équipement</td>
             <td style="padding:8px 0;">${opts.equipmentArea}</td>
           </tr>
           <tr>
             <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Description</td>
             <td style="padding:8px 0;white-space:pre-line;">${opts.description}</td>
           </tr>
-          ${dateStr ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Date souhaitee</td><td style="padding:8px 0;">${dateStr}</td></tr>` : ''}
+          ${dateStr ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Date souhaitée</td><td style="padding:8px 0;">${dateStr}</td></tr>` : ''}
           <tr>
             <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Contact sur site</td>
             <td style="padding:8px 0;">${opts.contactName}<br><a href="tel:${opts.contactPhone}" style="color:#C8102E;">${opts.contactPhone}</a></td>
@@ -127,8 +151,36 @@ export const emailTemplates = {
             <td style="padding:8px 0;font-weight:bold;vertical-align:top;">Demandeur</td>
             <td style="padding:8px 0;">${opts.requesterName} (${opts.requesterEmail})</td>
           </tr>
-          ${opts.fileCount > 0 ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Pieces jointes</td><td style="padding:8px 0;">${opts.fileCount} fichier${opts.fileCount > 1 ? 's' : ''} attache${opts.fileCount > 1 ? 's' : ''}</td></tr>` : ''}
+          ${opts.fileCount > 0 ? `<tr><td style="padding:8px 0;font-weight:bold;vertical-align:top;">Pièces jointes</td><td style="padding:8px 0;">${opts.fileCount} fichier${opts.fileCount > 1 ? 's' : ''} attaché${opts.fileCount > 1 ? 's' : ''}</td></tr>` : ''}
         </table>
+      `),
+    };
+  },
+
+  vpExpiringSoon(docName: string, siteName: string, expiresAt: string): { subject: string; html: string } {
+    const dn = escapeHtml(docName);
+    const sn = escapeHtml(siteName);
+    const ea = escapeHtml(expiresAt);
+    return {
+      subject: `VP bientôt expiré — ${docName} — ${siteName}`,
+      html: wrap(`
+        <h2 style="color:#F59E0B;margin:0 0 12px;">Document VP bientôt expiré</h2>
+        <p style="color:#333;">Le document <strong>${dn}</strong> du site <strong>${sn}</strong> expire le <strong>${ea}</strong>.</p>
+        <p style="color:#333;">Veuillez planifier le renouvellement de cette visite périodique.</p>
+      `),
+    };
+  },
+
+  vpExpired(docName: string, siteName: string, expiredAt: string): { subject: string; html: string } {
+    const dn = escapeHtml(docName);
+    const sn = escapeHtml(siteName);
+    const ea = escapeHtml(expiredAt);
+    return {
+      subject: `⚠ VP EXPIRÉ — ${docName} — ${siteName}`,
+      html: wrap(`
+        <h2 style="color:#EF4444;margin:0 0 12px;">Document VP expiré</h2>
+        <p style="color:#333;">Le document <strong>${dn}</strong> du site <strong>${sn}</strong> a expiré le <strong style="color:#EF4444;">${ea}</strong>.</p>
+        <p style="color:#333;">Ce document de visite périodique doit être renouvelé de toute urgence.</p>
       `),
     };
   },
@@ -136,12 +188,15 @@ export const emailTemplates = {
   testCompleted(testName: string, siteName: string, operatorName: string, isConform: boolean): { subject: string; html: string } {
     const statusColor = isConform ? '#22C55E' : '#EF4444';
     const statusLabel = isConform ? 'Conforme' : 'Non conforme';
+    const tn = escapeHtml(testName);
+    const sn = escapeHtml(siteName);
+    const on = escapeHtml(operatorName);
     return {
-      subject: `Test realise : "${testName}" — ${siteName} (${statusLabel})`,
+      subject: `Test réalisé : "${testName}" — ${siteName} (${statusLabel})`,
       html: wrap(`
-        <h2 style="color:#1A1A1A;margin:0 0 12px;">Test realise</h2>
-        <p style="color:#333;">Le test <strong>${testName}</strong> pour le site <strong>${siteName}</strong> a ete realise par <strong>${operatorName}</strong>.</p>
-        <p style="color:#333;">Resultat : <strong style="color:${statusColor};">${statusLabel}</strong></p>
+        <h2 style="color:#1A1A1A;margin:0 0 12px;">Test réalisé</h2>
+        <p style="color:#333;">Le test <strong>${tn}</strong> pour le site <strong>${sn}</strong> a été réalisé par <strong>${on}</strong>.</p>
+        <p style="color:#333;">Résultat : <strong style="color:${statusColor};">${statusLabel}</strong></p>
       `),
     };
   },

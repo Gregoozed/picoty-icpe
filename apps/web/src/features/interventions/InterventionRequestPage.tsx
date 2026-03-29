@@ -17,13 +17,13 @@ import { cn } from '@/lib/utils';
 
 const EQUIPMENT_AREAS = [
   'Distributeur de carburant',
-  'Cuve / Reservoir',
+  'Cuve / Réservoir',
   'Tuyauterie',
-  'Installation electrique',
+  'Installation électrique',
   'Jauge / Sonde',
-  'Separateur hydrocarbures',
+  'Séparateur hydrocarbures',
   'Batiment / Auvent',
-  'Signalisation / Eclairage',
+  'Signalisation / Éclairage',
   'Autre',
 ] as const;
 
@@ -137,9 +137,9 @@ export function InterventionRequestPage() {
         <div className="w-16 h-16 rounded-full bg-status-ok/10 flex items-center justify-center mx-auto mb-5">
           <CheckCircle2 className="w-8 h-8 text-status-ok" />
         </div>
-        <h2 className="text-xl font-bold text-white mb-2">Demande envoyee</h2>
+        <h2 className="text-xl font-bold text-white mb-2">Demande envoyée</h2>
         <p className="text-sm text-white/50 mb-8 max-w-sm mx-auto">
-          Votre demande d'intervention a ete transmise aux services techniques. Vous recevrez un bon de travail en retour.
+          Votre demande d'intervention a été transmise aux services techniques. Vous recevrez un bon de travail en retour.
         </p>
         <button
           type="button"
@@ -161,7 +161,7 @@ export function InterventionRequestPage() {
         </div>
         <div>
           <h1 className="text-lg font-bold text-white">Demande d'intervention</h1>
-          <p className="text-sm text-white/40">Signaler un probleme aux services techniques</p>
+          <p className="text-sm text-white/40">Signaler un problème aux services techniques</p>
         </div>
       </div>
 
@@ -180,7 +180,7 @@ export function InterventionRequestPage() {
             sites={sites}
             value={siteId}
             onChange={setSiteId}
-            placeholder="Selectionner le site concerne"
+            placeholder="Sélectionner le site concerné"
           />
         </div>
 
@@ -209,13 +209,13 @@ export function InterventionRequestPage() {
 
         {/* Equipment area */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-white/50">Zone / Equipement *</label>
+          <label className="block text-xs font-medium text-white/50">Zone / Équipement *</label>
           <select
             value={equipmentArea}
             onChange={(e) => setEquipmentArea(e.target.value)}
             className="w-full px-3.5 py-2.5 bg-secondary border border-border rounded-xl text-sm text-foreground focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30 transition-colors"
           >
-            <option value="">Selectionner une zone</option>
+            <option value="">Sélectionner une zone</option>
             {EQUIPMENT_AREAS.map((area) => (
               <option key={area} value={area}>{area}</option>
             ))}
@@ -224,16 +224,16 @@ export function InterventionRequestPage() {
 
         {/* Description */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-white/50">Description du probleme *</label>
+          <label className="block text-xs font-medium text-white/50">Description du problème *</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Decrivez le probleme observe, les symptomes, depuis quand..."
+            placeholder="Décrivez le problème observé, les symptomes, depuis quand..."
             rows={4}
             className="w-full px-3.5 py-2.5 bg-secondary border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-picoty-red/50 focus:ring-1 focus:ring-picoty-red/30 transition-colors resize-none"
           />
           {description.length > 0 && description.length < 20 && (
-            <p className="text-[11px] text-status-pending">Minimum 20 caracteres ({description.length}/20)</p>
+            <p className="text-[11px] text-status-pending">Minimum 20 caractères ({description.length}/20)</p>
           )}
         </div>
 
@@ -275,7 +275,7 @@ export function InterventionRequestPage() {
 
         {/* Preferred date */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-medium text-white/50">Date souhaitee d'intervention</label>
+          <label className="block text-xs font-medium text-white/50">Date souhaitée d'intervention</label>
           <input
             type="date"
             value={preferredDate}
@@ -298,7 +298,7 @@ export function InterventionRequestPage() {
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-white/50">Telephone *</label>
+            <label className="block text-xs font-medium text-white/50">Téléphone *</label>
             <input
               type="tel"
               value={contactPhone}

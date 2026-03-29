@@ -5,10 +5,11 @@ import fs from 'fs';
 import { authenticate } from '../middleware/auth.js';
 import { upload } from '../middleware/upload.js';
 import { Site, User } from '../db/models/index.js';
-import { emailTemplates } from '../services/email-templates.js';
+import { emailTemplates, escapeHtml } from '../services/email-templates.js';
 import { config } from '../lib/config.js';
 import { logger } from '../lib/logger.js';
 import { AppError } from '../middleware/error-handler.js';
+import { auditService } from '../services/audit.js';
 
 export const interventionsRouter = Router();
 
@@ -33,21 +34,12 @@ const requestSchema = z.object({
   contactPhone: z.string().min(6),
 });
 
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 interventionsRouter.post('/request', upload.array('files', 5), async (req, res, next) => {
   const files = (req.files as Express.Multer.File[]) ?? [];
   try {
     const parsed = requestSchema.safeParse(req.body);
     if (!parsed.success) {
-      throw new AppError(400, 'Donnees invalides', parsed.error.flatten().fieldErrors);
+      throw parsed.error;
     }
 
     const { siteId, urgency, equipmentArea, description, preferredDate, contactName, contactPhone } = parsed.data;
@@ -92,6 +84,15 @@ interventionsRouter.post('/request', upload.array('files', 5), async (req, res, 
     } else {
       logger.info(`[DEV] Intervention request (no SMTP configured):\n  To: ${recipient}\n  Subject: ${email.subject}\n  Files: ${files.length}`);
     }
+
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'intervention_requested',
+      entityType: 'Site',
+      entityId: siteId,
+      details: { urgency, equipmentArea, siteName: site.name },
+      ipAddress: req.ip,
+    });
 
     res.json({ success: true });
   } catch (err) {

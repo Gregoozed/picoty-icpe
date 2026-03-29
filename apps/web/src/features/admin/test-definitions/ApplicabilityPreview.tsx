@@ -19,7 +19,7 @@ export function ApplicabilityPreview({ rules }: ApplicabilityPreviewProps) {
   const { data, isLoading } = useQuery({
     queryKey: ['preview-applicability', JSON.stringify(rules)],
     queryFn: () => api.post('/tests/definitions/preview-applicability', { rules }).then((r) => r.data),
-    enabled: isValid,
+    enabled: !!isValid,
     staleTime: 30_000,
   });
 

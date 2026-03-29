@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Eye, EyeOff, Lock } from 'lucide-react';
 import { api } from '../../lib/api';
 
@@ -15,6 +15,26 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    const focusable = el.querySelectorAll<HTMLElement>('input, button, [tabindex]:not([tabindex="-1"])');
+    focusable[0]?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return; }
+      if (e.key !== 'Tab' || focusable.length === 0) return;
+      const first = focusable[0]!;
+      const last = focusable[focusable.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [onClose]);
 
   const isValid = currentPassword.length > 0 && newPassword.length >= 8 && newPassword === confirmPassword;
 
@@ -39,11 +59,11 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/50" onClick={onClose}>
-      <div className="bg-surface-card rounded-2xl shadow-xl ring-1 ring-white/10 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="change-password-title" className="bg-surface-card rounded-2xl shadow-xl ring-1 ring-white/10 w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
           <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
             <div className="flex items-center gap-2">
               <Lock className="w-4 h-4 text-picoty-red" />
-              <h2 className="text-lg font-semibold text-white">Changer le mot de passe</h2>
+              <h2 id="change-password-title" className="text-lg font-semibold text-white">Changer le mot de passe</h2>
             </div>
             <button type="button" onClick={onClose} className="p-1.5 text-gray-400 hover:text-white">
               <X className="w-5 h-5" />
@@ -55,13 +75,13 @@ export function ChangePasswordModal({ onClose }: ChangePasswordModalProps) {
               <div className="w-12 h-12 rounded-full bg-status-ok/10 flex items-center justify-center mx-auto mb-3">
                 <Lock className="w-6 h-6 text-status-ok" />
               </div>
-              <p className="text-white font-semibold">Mot de passe modifie</p>
-              <p className="text-sm text-white/50 mt-1">Votre mot de passe a ete mis a jour.</p>
+              <p className="text-white font-semibold">Mot de passe modifié</p>
+              <p className="text-sm text-white/50 mt-1">Votre mot de passe a été mis à jour.</p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="px-5 py-4 space-y-4">
               {error && (
-                <div className="bg-status-nok/10 text-status-nok text-sm px-3 py-2 rounded-lg">
+                <div role="alert" className="bg-status-nok/10 text-status-nok text-sm px-3 py-2 rounded-lg">
                   {error}
                 </div>
               )}

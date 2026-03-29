@@ -8,6 +8,8 @@ import { upload } from '../middleware/upload.js';
 import { ICPE_STRUCTURE } from '../data/icpe-structure.js';
 import type { FolderTemplate } from '../data/icpe-structure.js';
 import type { Transaction } from 'sequelize';
+import { Op } from 'sequelize';
+import { auditService } from '../services/audit.js';
 import path from 'path';
 import fs from 'fs';
 
@@ -110,11 +112,68 @@ async function checkDocumentAccess(docId: string, user: { userId: string; role: 
   return doc;
 }
 
+// ─── GET /expiring — VP documents expiring within N days ─────────────
+
+documentsRouter.get('/expiring', async (req, res, next) => {
+  try {
+    const siteIdsParam = req.query.siteIds as string | undefined;
+    const days = parseInt(req.query.days as string, 10) || 60;
+
+    let siteIds: string[] | undefined;
+    if (siteIdsParam) {
+      siteIds = siteIdsParam.split(',').filter(Boolean);
+    }
+
+    // Station managers can only see their own sites
+    const { role, userId } = req.user!;
+    if (role === 'station_manager') {
+      const userSites = await UserSite.findAll({ where: { userId }, attributes: ['siteId'] });
+      const allowedIds = userSites.map((us) => us.siteId);
+      siteIds = siteIds ? siteIds.filter((id) => allowedIds.includes(id)) : allowedIds;
+    }
+
+    const now = new Date();
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + days);
+
+    const where: Record<string, unknown> = {
+      expiresAt: { [Op.between]: [now, futureDate] },
+    };
+    if (siteIds) {
+      where.siteId = { [Op.in]: siteIds };
+    }
+
+    const documents = await Document.findAll({
+      where,
+      include: [
+        { model: DocumentSlot, as: 'slot', where: { slotType: 'vp' }, attributes: ['id', 'name'] },
+        { model: Site, as: 'site', attributes: ['id', 'name'] },
+        { model: DocumentFolder, as: 'folder', attributes: ['id', 'name'] },
+      ],
+      order: [['expiresAt', 'ASC']],
+    });
+
+    res.json({
+      documents: documents.map((doc) => ({
+        id: doc.id,
+        name: doc.name,
+        siteName: (doc.get('site') as Site)?.name ?? '',
+        siteId: doc.siteId,
+        folderName: (doc.get('folder') as DocumentFolder)?.name ?? '',
+        slotName: (doc.get('slot') as DocumentSlot)?.name ?? '',
+        expiresAt: doc.expiresAt,
+      })),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ─── GET /tree/:siteId — full folder tree with slot counts ────────────
 
 documentsRouter.get('/tree/:siteId', requireSiteAccess(), async (req, res, next) => {
   try {
-    const { siteId } = req.params;
+    const siteId = req.params.siteId as string;
     await ensureIcpeStructure(siteId);
 
     const [site, folders] = await Promise.all([
@@ -246,6 +305,15 @@ documentsRouter.post('/slots/:slotId/upload', upload.single('file'), async (req,
       expiresAt,
     });
 
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'document_uploaded',
+      entityType: 'Document',
+      entityId: doc.id,
+      details: { name: doc.name, siteId: folder.siteId, slotId },
+      ipAddress: req.ip,
+    });
+
     res.status(201).json({ document: doc });
   } catch (error) {
     next(error);
@@ -295,6 +363,15 @@ documentsRouter.post('/folder/:folderId/upload', upload.single('file'), async (r
       testAssignmentId: req.body.testAssignmentId || null,
     });
 
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'document_uploaded',
+      entityType: 'Document',
+      entityId: doc.id,
+      details: { name: doc.name, siteId: folder.siteId },
+      ipAddress: req.ip,
+    });
+
     res.status(201).json({ document: doc });
   } catch (error) {
     next(error);
@@ -326,6 +403,16 @@ documentsRouter.delete('/:id', authorize('icpe_admin', 'super_admin'), async (re
     if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
 
     await doc.destroy();
+
+    auditService.log({
+      userId: req.user!.userId,
+      action: 'document_deleted',
+      entityType: 'Document',
+      entityId: req.params.id as string,
+      details: { name: doc.name, siteId: doc.siteId },
+      ipAddress: req.ip,
+    });
+
     res.json({ ok: true });
   } catch (error) {
     next(error);

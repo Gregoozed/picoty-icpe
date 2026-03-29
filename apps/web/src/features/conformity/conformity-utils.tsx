@@ -1,4 +1,4 @@
-import { useState, useMemo, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Check } from 'lucide-react';
 
 // ─── Shared types ───────────────────────────────────────────────────

@@ -1,4 +1,4 @@
-import { DataTypes, Model } from 'sequelize';
+import { DataTypes, Model, type Optional } from 'sequelize';
 import { sequelize } from '../index.js';
 
 export interface SyncLogAttributes {
@@ -12,7 +12,9 @@ export interface SyncLogAttributes {
   completedAt: Date | null;
 }
 
-export class SyncLog extends Model<SyncLogAttributes> implements SyncLogAttributes {
+type SyncLogCreation = Optional<SyncLogAttributes, 'id' | 'sitesUpdated' | 'equipmentsUpdated' | 'errors' | 'completedAt'>;
+
+export class SyncLog extends Model<SyncLogAttributes, SyncLogCreation> implements SyncLogAttributes {
   declare id: string;
   declare syncType: 'full' | 'delta' | 'manual';
   declare status: 'success' | 'partial' | 'failed';

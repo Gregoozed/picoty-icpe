@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Outlet, Link, useLocation, useOutletContext } from 'react-router-dom';
 import { NotificationBell } from '../components/NotificationBell';
+import { CommandPalette } from '../components/CommandPalette';
 import { ChangePasswordModal } from '../features/auth/ChangePasswordModal';
 import { useOnline } from '../hooks/useOnline';
-import { usePendingReviewCount } from '../hooks/usePendingReviewCount';
+
 import type { UserSite } from '../hooks/useAuth';
 import { ROLE_LABELS } from '../types/constants';
 import logoSrc from '../assets/logo-picoty-white.svg';
@@ -32,15 +33,15 @@ import {
   MapPin,
   Users,
   FolderOpen,
-  BadgeCheck,
   Clock,
   BarChart3,
   Menu,
-  ChevronsUpDown,
   Lock,
   LogOut,
   Wrench,
   FileCog,
+  Shield,
+  Search,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -75,12 +76,25 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
   const location = useLocation();
   const isAdmin = userRole === 'icpe_admin' || userRole === 'super_admin';
   const online = useOnline();
-  const pendingReviewCount = usePendingReviewCount();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showSearch, setShowSearch] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const lastScrollY = useRef(0);
   const headerHiddenRef = useRef(false);
+
+  // Cmd+K / Ctrl+K keyboard shortcut
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      setShowSearch(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -106,8 +120,9 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
     { to: '/history', label: 'Historique', show: true, icon: Clock },
     { to: '/conformity', label: 'Analyses', show: isAdmin, icon: BarChart3 },
     { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
-    // ── Parametres Tests (admin only) ──
+    // ── Paramètres Tests (admin only) ──
     { to: '/admin/tests', label: 'Paramètres Tests', show: isAdmin, icon: FileCog },
+    { to: '/admin/audit', label: 'Journal d\'audit', show: isAdmin, icon: Shield },
   ];
 
   const visibleItems = navItems.filter((item) => item.show);
@@ -225,7 +240,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                     className="w-full flex items-center gap-2 px-3 py-2 text-status-nok/70 hover:bg-status-nok/5 hover:text-status-nok transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
-                    Deconnexion
+                    Déconnexion
                   </button>
                 </div>
               </>
@@ -237,7 +252,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
         <div className="flex-1 flex flex-col min-w-0">
           {!online && (
             <div className="bg-status-pending text-white text-center py-2 text-sm font-medium">
-              Vous etes hors connexion
+              Vous êtes hors connexion
             </div>
           )}
 
@@ -339,7 +354,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                     className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-muted-foreground hover:bg-white/5 hover:text-destructive transition-colors"
                   >
                     <LogOut className="w-4 h-4" />
-                    Deconnexion
+                    Déconnexion
                   </button>
                 </div>
               </SheetContent>
@@ -348,7 +363,16 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
             <Link to="/">
               <img src={logoSrc} alt="Picoty" className="h-6" />
             </Link>
-            <NotificationBell />
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setShowSearch(true)}
+                className="w-9 h-9 flex items-center justify-center rounded-full text-white/40"
+                aria-label="Rechercher"
+              >
+                <Search className="w-5 h-5" />
+              </button>
+              <NotificationBell />
+            </div>
           </header>
 
           {/* Desktop top bar */}
@@ -357,6 +381,18 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
               {visibleItems.find((i) => isActive(i.to))?.label ?? 'Accueil'}
             </h2>
             <div className="flex items-center gap-3">
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    onClick={() => setShowSearch(true)}
+                    className="w-9 h-9 flex items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/5 transition-colors"
+                    aria-label="Rechercher (Ctrl+K)"
+                  >
+                    <Search className="w-4.5 h-4.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Rechercher (⌘K)</TooltipContent>
+              </Tooltip>
               <NotificationBell />
             </div>
           </header>
@@ -370,6 +406,8 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
       {showPasswordModal && (
         <ChangePasswordModal onClose={() => setShowPasswordModal(false)} />
       )}
+
+      <CommandPalette isAdmin={isAdmin} open={showSearch} onOpenChange={setShowSearch} />
     </TooltipProvider>
   );
 }

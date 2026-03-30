@@ -7,6 +7,21 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Bell, BellOff, Loader2 } from 'lucide-react';
 
+function getNotificationRoute(type: string, relatedId: string): string {
+  switch (type) {
+    case 'test_due_soon':
+    case 'test_overdue':
+    case 'test_replay_requested':
+    case 'test_reminder_manual':
+      return `/tests?open=${relatedId}`;
+    case 'vp_expiring_soon':
+    case 'vp_expired':
+      return '/documents';
+    default:
+      return `/history?testId=${relatedId}`;
+  }
+}
+
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const minutes = Math.floor(diff / 60_000);
@@ -87,7 +102,7 @@ export function NotificationBell() {
                     if (!n.isRead) markAsRead(n.id);
                     if (n.relatedId) {
                       setOpen(false);
-                      navigate(`/history?testId=${n.relatedId}`);
+                      navigate(getNotificationRoute(n.type, n.relatedId));
                     }
                   }}
                   className={`w-full text-left px-4 py-3.5 transition-colors hover:bg-white/5 ${

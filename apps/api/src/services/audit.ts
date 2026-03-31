@@ -2,7 +2,7 @@ import { AuditLog } from '../db/models/AuditLog.js';
 import { logger } from '../lib/logger.js';
 
 interface AuditEntry {
-  userId: string;
+  userId?: string;
   action: string;
   entityType: string;
   entityId?: string;
@@ -13,7 +13,7 @@ interface AuditEntry {
 export const auditService = {
   log(entry: AuditEntry): void {
     AuditLog.create({
-      userId: entry.userId,
+      userId: entry.userId ?? null,
       action: entry.action,
       entityType: entry.entityType,
       entityId: entry.entityId ?? null,

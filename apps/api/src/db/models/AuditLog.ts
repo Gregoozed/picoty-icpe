@@ -3,7 +3,7 @@ import { sequelize } from '../index.js';
 
 export interface AuditLogAttributes {
   id: string;
-  userId: string;
+  userId: string | null;
   action: string;
   entityType: string;
   entityId: string | null;
@@ -12,11 +12,11 @@ export interface AuditLogAttributes {
   createdAt: Date;
 }
 
-type AuditLogCreation = Optional<AuditLogAttributes, 'id' | 'entityId' | 'details' | 'ipAddress' | 'createdAt'>;
+type AuditLogCreation = Optional<AuditLogAttributes, 'id' | 'userId' | 'entityId' | 'details' | 'ipAddress' | 'createdAt'>;
 
 export class AuditLog extends Model<AuditLogAttributes, AuditLogCreation> implements AuditLogAttributes {
   declare id: string;
-  declare userId: string;
+  declare userId: string | null;
   declare action: string;
   declare entityType: string;
   declare entityId: string | null;
@@ -34,7 +34,7 @@ AuditLog.init(
     },
     userId: {
       type: DataTypes.UUID,
-      allowNull: false,
+      allowNull: true,
     },
     action: {
       type: DataTypes.STRING(50),

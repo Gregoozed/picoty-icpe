@@ -8,6 +8,7 @@ import { AppError } from '../middleware/error-handler.js';
 import { authenticate } from '../middleware/auth.js';
 import type { AuthPayload } from '../middleware/auth.js';
 import { logger } from '../lib/logger.js';
+import { auditService } from '../services/audit.js';
 
 export const authRouter = Router();
 
@@ -44,12 +45,14 @@ authRouter.post('/login', async (req, res, next) => {
 
     if (!user || !user.isActive || !user.passwordHash) {
       logger.warn('Login failed: user not found or inactive', { email, ip, ua });
+      auditService.log({ action: 'login_failed', entityType: 'User', details: { email, reason: 'not_found_or_inactive' }, ipAddress: String(ip) });
       throw new AppError(401, 'Email ou mot de passe incorrect');
     }
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       logger.warn('Login failed: invalid password', { email, userId: user.id, ip, ua });
+      auditService.log({ userId: user.id, action: 'login_failed', entityType: 'User', entityId: user.id, details: { email, reason: 'invalid_password' }, ipAddress: String(ip) });
       throw new AppError(401, 'Email ou mot de passe incorrect');
     }
 
@@ -66,6 +69,7 @@ authRouter.post('/login', async (req, res, next) => {
     await user.update({ lastLogin: new Date() });
 
     logger.info('Login success', { userId: user.id, email: user.email, role: user.role, ip, ua });
+    auditService.log({ userId: user.id, action: 'login_success', entityType: 'User', entityId: user.id, ipAddress: String(ip) });
 
     setTokenCookie(res, token);
 
@@ -82,7 +86,8 @@ authRouter.post('/login', async (req, res, next) => {
   }
 });
 
-authRouter.post('/logout', (_req, res) => {
+authRouter.post('/logout', authenticate, (req, res) => {
+  auditService.log({ userId: req.user!.userId, action: 'logout', entityType: 'User', entityId: req.user!.userId, ipAddress: String(req.ip) });
   clearTokenCookie(res);
   res.json({ ok: true });
 });

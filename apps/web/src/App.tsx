@@ -21,6 +21,8 @@ const UsersPage = lazy(() => import('./features/admin/UsersPage').then(m => ({ d
 const TestDefinitionsPage = lazy(() => import('./features/admin/test-definitions/TestDefinitionsPage').then(m => ({ default: m.TestDefinitionsPage })));
 const InterventionRequestPage = lazy(() => import('./features/interventions/InterventionRequestPage').then(m => ({ default: m.InterventionRequestPage })));
 const AuditPage = lazy(() => import('./features/admin/AuditPage').then(m => ({ default: m.AuditPage })));
+const SupplyRequestPage = lazy(() => import('./features/supplies/SupplyRequestPage').then(m => ({ default: m.SupplyRequestPage })));
+const SupplyAdminPage = lazy(() => import('./features/admin/SupplyAdminPage').then(m => ({ default: m.SupplyAdminPage })));
 
 function PageLoader() {
   return (
@@ -72,6 +74,8 @@ function App() {
           {isAdmin && <Route path="/reviews" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><TestReviewPage /></Suspense></ErrorBoundary>} />}
           {isAdmin && <Route path="/conformity" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><ConformityPage /></Suspense></ErrorBoundary>} />}
           <Route path="/interventions/new" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><InterventionRequestPage /></Suspense></ErrorBoundary>} />
+          <Route path="/supplies" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SupplyRequestPage /></Suspense></ErrorBoundary>} />
+          {isAdmin && <Route path="/admin/supplies" element={<ErrorBoundary><Suspense fallback={<PageLoader />}><SupplyAdminPage /></Suspense></ErrorBoundary>} />}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

@@ -13,6 +13,7 @@ export { DocumentSlot } from './DocumentSlot.js';
 export { Document } from './Document.js';
 export { Entity } from './Entity.js';
 export { AuditLog } from './AuditLog.js';
+export { SupplyRequest } from './SupplyRequest.js';
 
 import { User } from './User.js';
 import { Site } from './Site.js';
@@ -27,6 +28,7 @@ import { DocumentSlot } from './DocumentSlot.js';
 import { Document } from './Document.js';
 import { Entity } from './Entity.js';
 import { AuditLog } from './AuditLog.js';
+import { SupplyRequest } from './SupplyRequest.js';
 
 // ─── Associations ───────────────────────────────────────────────────
 
@@ -94,3 +96,9 @@ Site.belongsTo(Entity, { foreignKey: 'entityId', as: 'entity' });
 // AuditLog -> User
 User.hasMany(AuditLog, { foreignKey: 'userId', as: 'auditLogs' });
 AuditLog.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+// SupplyRequest -> Site, User
+Site.hasMany(SupplyRequest, { foreignKey: 'siteId', as: 'supplyRequests' });
+SupplyRequest.belongsTo(Site, { foreignKey: 'siteId', as: 'site' });
+User.hasMany(SupplyRequest, { foreignKey: 'userId', as: 'supplyRequests' });
+SupplyRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' });

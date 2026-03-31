@@ -42,6 +42,8 @@ import {
   FileCog,
   Shield,
   Search,
+  Fuel,
+  Package,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
@@ -122,6 +124,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
     { to: '/admin/users', label: 'Utilisateurs', show: isAdmin, icon: Users },
     // ── Paramètres Tests (admin only) ──
     { to: '/admin/tests', label: 'Paramètres Tests', show: isAdmin, icon: FileCog },
+    { to: '/admin/supplies', label: 'Demandes appro', show: isAdmin, icon: Package },
     { to: '/admin/audit', label: 'Journal d\'audit', show: isAdmin, icon: Shield },
   ];
 
@@ -183,6 +186,25 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
             })}
           </nav>
 
+          {/* Supply request */}
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/supplies"
+                className={`w-11 h-11 flex items-center justify-center rounded-full transition-colors ${
+                  location.pathname === '/supplies'
+                    ? 'text-blue-300 bg-blue-400/10'
+                    : 'text-blue-400 hover:text-blue-300'
+                }`}
+              >
+                <Fuel className="w-5 h-5" />
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={8}>
+              Demande d&apos;approvisionnement
+            </TooltipContent>
+          </Tooltip>
+
           {/* Intervention request */}
           <Tooltip>
             <TooltipTrigger asChild>
@@ -198,7 +220,7 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
               </Link>
             </TooltipTrigger>
             <TooltipContent side="right" sideOffset={8}>
-              Demande d'intervention
+              Demande d&apos;intervention
             </TooltipContent>
           </Tooltip>
 
@@ -316,14 +338,21 @@ export function AppLayout({ userName, userRole, userSites, onLogout }: AppLayout
                   </nav>
                 </ScrollArea>
 
-                {/* Intervention request */}
-                <div className="px-3 py-1">
+                {/* Supply & Intervention requests */}
+                <div className="px-3 py-1 space-y-0.5">
+                  <Link
+                    to="/supplies"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-blue-400 hover:bg-blue-500/10 transition-colors"
+                  >
+                    <Fuel className="w-5 h-5" />
+                    Demande d&apos;approvisionnement
+                  </Link>
                   <Link
                     to="/interventions/new"
                     className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-amber-400 hover:bg-amber-500/10 transition-colors"
                   >
                     <Wrench className="w-5 h-5" />
-                    Demande d'intervention
+                    Demande d&apos;intervention
                   </Link>
                 </div>
 

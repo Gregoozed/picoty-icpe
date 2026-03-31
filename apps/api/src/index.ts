@@ -22,6 +22,7 @@ import { usersRouter } from './routes/users.js';
 import { interventionsRouter } from './routes/interventions.js';
 import { auditRouter } from './routes/audit.js';
 import { searchRouter } from './routes/search.js';
+import { supplyRouter } from './routes/supplies.js';
 import { startScheduler } from './jobs/scheduler.js';
 
 const app = express();
@@ -95,6 +96,7 @@ app.use('/api/v1/users', usersRouter);
 app.use('/api/v1/interventions', interventionsRouter);
 app.use('/api/v1/audit', auditRouter);
 app.use('/api/v1/search', searchRouter);
+app.use('/api/v1/supplies', supplyRouter);
 
 // Error handling
 app.use(errorHandler);
